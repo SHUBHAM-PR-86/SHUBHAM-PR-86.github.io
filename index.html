@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SaralPad — Free Online HTML, CSS & JavaScript Compiler with Live Preview</title>
-<meta name="description" content="SaralPad is a free online HTML, CSS and JavaScript compiler. Write code, see the live preview instantly, debug in the built-in console, test on phone and tablet sizes, and share your code with one link. No sign-up.">
+<meta name="description" content="SaralPad is a free online HTML, CSS and JavaScript compiler. Write code, turn JSON or CSV data into a working page, see the live preview instantly, debug in the console, test on phone and tablet sizes, and share your code with one link. No sign-up.">
 <meta name="keywords" content="online html compiler, html css js editor, javascript playground, live preview, online code editor, html runner">
 <link rel="canonical" href="https://shubham-pr-86.github.io/">
 <meta name="theme-color" content="#0f1117">
@@ -38,15 +38,26 @@
     </a>
     <span class="saved" id="saved" aria-live="polite"></span>
     <nav class="actions" aria-label="Editor actions">
-      <button class="btn primary" id="run" title="Run (Ctrl+Enter)">▶ Run</button>
-      <label class="toggle" title="Run automatically while you type"><input type="checkbox" id="auto" checked><span>Auto</span></label>
-      <button class="btn" id="format" title="Format code (Ctrl+Shift+F)">Format</button>
-      <button class="btn" id="templates">Templates</button>
-      <button class="btn" id="snaps" title="Snapshots (Ctrl+S saves one)">Snapshots</button>
-      <button class="btn" id="share">Share</button>
-      <button class="btn" id="download">Download</button>
-      <button class="btn icon" id="theme" title="Switch light / dark" aria-label="Switch theme">◐</button>
+      <button class="btn primary" data-act="run" title="Run (Ctrl+Enter)">▶ Run</button>
+      <label class="toggle hide-sm" title="Run automatically while you type"><input type="checkbox" id="auto" checked><span>Auto</span></label>
+      <button class="btn ai" data-act="ai" hidden title="Let AI write, change or fix your code">✨ AI</button>
+      <button class="btn hide-sm" data-act="data" title="Paste JSON or CSV and get a working page">Data → Code</button>
+      <button class="btn hide-sm" data-act="templates">Templates</button>
+      <button class="btn hide-sm" data-act="share" title="Copy a link to your code">Share</button>
+      <button class="btn" id="more" aria-haspopup="true" aria-expanded="false">More ▾</button>
     </nav>
+    <div class="menu" id="menu" hidden>
+      <button class="only-sm" data-act="data">Data → Code</button>
+      <button class="only-sm" data-act="templates">Templates</button>
+      <button class="only-sm" data-act="share">Share link</button>
+      <button data-act="format">Format code <kbd>Ctrl+Shift+F</kbd></button>
+      <button data-act="snaps">Snapshots <kbd>Ctrl+S</kbd></button>
+      <button data-act="download">Download .html</button>
+      <div class="menu-row"><span>Text size</span><button data-act="font-" aria-label="Smaller text">A−</button><button data-act="font+" aria-label="Bigger text">A+</button></div>
+      <button data-act="theme">Light / dark theme</button>
+      <button data-act="shortcuts">Keyboard shortcuts</button>
+      <button data-act="reset">Start over</button>
+    </div>
   </header>
 
   <!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
@@ -95,6 +106,7 @@
       <div class="console" id="console">
         <div class="console-head">
           <button class="tab" id="con-toggle" aria-expanded="true">Console <span class="badge" id="con-count" hidden>0</span></button>
+          <button class="tab fix" id="con-fix" data-act="aifix" hidden>✨ Fix with AI</button>
           <span class="grow"></span>
           <button class="tab" id="con-clear">Clear</button>
         </div>
@@ -114,9 +126,10 @@
 
 <article class="content">
   <h1>Free online HTML, CSS &amp; JavaScript compiler</h1>
-  <p class="lead">SaralPad runs your HTML, CSS and JavaScript right in the browser. Type on the left, see the result on the right. Nothing to install, no account, and your code stays on your device.</p>
+  <p class="lead">SaralPad runs your HTML, CSS and JavaScript right in the browser. Type on the left, see the result on the right. Nothing to install and no account. Your code stays on your device.</p>
 
   <div class="features">
+    <div><h3>Data → Code</h3><p>Paste JSON or CSV and get a ready page: a searchable table, cards, a list or a bar chart.</p></div>
     <div><h3>Live preview</h3><p>The output updates as you type. Turn off Auto and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> when you want to run by hand.</p></div>
     <div><h3>Built-in console</h3><p>See <code>console.log</code> output and JavaScript errors under the preview, and run one-line commands against your page.</p></div>
     <div><h3>Phone and tablet sizes</h3><p>Check your layout at 375px and 768px with one click, without opening browser dev tools.</p></div>
@@ -163,6 +176,56 @@
   <form method="dialog" class="dlg-head"><h2>Snapshots</h2><button class="btn icon" aria-label="Close">✕</button></form>
   <p class="dlg-note">Saved versions of your code, kept in this browser. <button class="btn small" id="snap-now" type="button">Save snapshot now</button></p>
   <div class="snap-list" id="snap-list"></div>
+</dialog>
+
+<dialog id="dlg-ai" class="dlg">
+  <form method="dialog" class="dlg-head"><h2>✨ AI helper</h2><button class="btn icon" aria-label="Close">✕</button></form>
+  <p class="dlg-note">Say what you want in your own words. AI writes the HTML, CSS and JavaScript and puts it in the editor.</p>
+  <textarea id="ai-prompt" class="field" rows="3" placeholder="Example: a login form with email and password, blue colours"></textarea>
+  <div class="chips" id="ai-chips">
+    <button type="button">A pricing page with 3 plans</button>
+    <button type="button">A digital clock with the date</button>
+    <button type="button">A 5-question quiz with a score</button>
+    <button type="button">A tip calculator</button>
+  </div>
+  <label class="check"><input type="checkbox" id="ai-keep" checked> Keep my current code and change it (untick to start fresh)</label>
+  <div class="dlg-actions">
+    <button class="btn primary" type="button" data-ai="build">✨ Write the code</button>
+    <button class="btn" type="button" data-ai="fix">Fix my errors</button>
+    <button class="btn" type="button" data-ai="explain">Explain my code</button>
+  </div>
+  <p class="status" id="ai-status" role="status"></p>
+  <div class="answer" id="ai-answer" hidden></div>
+  <p class="fine">AI answers come from an outside AI service. Your request and your code are sent to it. It can be slow or wrong, so check what it gives you.</p>
+</dialog>
+
+<dialog id="dlg-data" class="dlg">
+  <form method="dialog" class="dlg-head"><h2>Data → Code</h2><button class="btn icon" aria-label="Close">✕</button></form>
+  <p class="dlg-note">Paste JSON or CSV (for example, copied from Excel or an API). You get a working page built from it.</p>
+  <textarea id="data-in" class="field mono" rows="7" spellcheck="false" placeholder='name,city,score&#10;Aarav,Ahmedabad,82&#10;&#10;or&#10;&#10;[{"name":"Aarav","city":"Ahmedabad","score":82}]'></textarea>
+  <div class="dlg-actions">
+    <button class="btn small" type="button" id="data-sample">Use sample data</button>
+    <label class="btn small">Open a file<input type="file" id="data-file" accept=".json,.csv,.tsv,.txt" hidden></label>
+  </div>
+  <p class="status" id="data-info" role="status"></p>
+  <div class="pick" id="data-kind" role="radiogroup" aria-label="What to build">
+    <label><input type="radio" name="kind" value="table" checked><span><b>Table</b>Search and sort</span></label>
+    <label><input type="radio" name="kind" value="cards"><span><b>Cards</b>One card per row</span></label>
+    <label><input type="radio" name="kind" value="list"><span><b>List</b>Simple lines</span></label>
+    <label><input type="radio" name="kind" value="chart"><span><b>Bar chart</b>Needs a number column</span></label>
+  </div>
+  <div class="dlg-actions"><button class="btn primary" type="button" id="data-go">Create the code</button></div>
+</dialog>
+
+<dialog id="dlg-keys" class="dlg">
+  <form method="dialog" class="dlg-head"><h2>Keyboard shortcuts</h2><button class="btn icon" aria-label="Close">✕</button></form>
+  <dl class="keys">
+    <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Run the code</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Save a snapshot</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></dt><dd>Format the open tab</dd>
+    <dt><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></dt><dd>Indent / outdent</dd>
+  </dl>
+  <p class="fine">On a Mac use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>.</p>
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>

@@ -163,7 +163,8 @@
   /* ───────── console ───────── */
   const logs = $('#logs'), conCount = $('#con-count');
   let errCount = 0;
-  function clearLogs() { logs.textContent = ''; errCount = 0; conCount.hidden = true; }
+  const errList = [];
+  function clearLogs() { logs.textContent = ''; errCount = 0; errList.length = 0; conCount.hidden = true; $('#con-fix').hidden = true; }
   function addLog(type, text) {
     if (type === 'clear') return clearLogs();
     if (logs.childElementCount > 500) logs.firstChild.remove();
@@ -172,7 +173,7 @@
     row.textContent = text;
     logs.append(row);
     logs.scrollTop = logs.scrollHeight;
-    if (type === 'error') { conCount.textContent = ++errCount; conCount.hidden = false; }
+    if (type === 'error') { conCount.textContent = ++errCount; conCount.hidden = false; errList.push(text.slice(0, 500)); $('#con-fix').hidden = !AI_ON; }
   }
   addEventListener('message', (e) => {
     if (!frame || e.source !== frame.contentWindow || !e.data || e.data.__saral !== 1) return;
@@ -201,9 +202,23 @@
   /* ───────── toast ───────── */
   const toastEl = $('#toast');
   let toastTimer;
-  function toast(msg) {
-    toastEl.textContent = msg; toastEl.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  function toast(msg, actionLabel, action) {
+    toastEl.textContent = '';
+    const text = document.createElement('span'); text.textContent = msg; toastEl.append(text);
+    if (action) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = actionLabel;
+      b.onclick = () => { toastEl.classList.remove('show'); action(); };
+      toastEl.append(b);
+    }
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), action ? 8000 : 2600);
+  }
+  // Replace the editor code, keeping a snapshot and offering Undo.
+  function applyCode(code, why, msg) {
+    const prev = getCode();
+    snapshot('before ' + why);
+    setCode(code);
+    toast(msg, 'Undo', () => setCode(prev));
   }
 
   /* ───────── snapshots ───────── */
@@ -240,7 +255,7 @@
     });
   }
   const saveSnap = () => toast(snapshot() ? 'Snapshot saved' : 'Nothing new to snapshot');
-  $('#snaps').addEventListener('click', () => { renderSnaps(); $('#dlg-snaps').showModal(); });
+  const openSnaps = () => { renderSnaps(); $('#dlg-snaps').showModal(); };
   $('#snap-now').addEventListener('click', () => { saveSnap(); renderSnaps(); });
 
   /* ───────── templates ───────── */
@@ -250,10 +265,9 @@
     const n = document.createElement('strong'); n.textContent = t.name;
     const d = document.createElement('span'); d.textContent = t.note;
     b.append(n, d);
-    b.onclick = () => { snapshot('before template'); setCode(t); showTab(t.html ? 'html' : 'css'); $('#dlg-templates').close(); };
+    b.onclick = () => { $('#dlg-templates').close(); applyCode(t, 'template', t.name + ' template loaded'); showTab(t.html ? 'html' : 'css'); };
     tplList.append(b);
   });
-  $('#templates').addEventListener('click', () => $('#dlg-templates').showModal());
   $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
   /* ───────── share ───────── */
@@ -283,21 +297,21 @@
     if (!Array.isArray(a)) return null;
     return { html: String(a[0] || ''), css: String(a[1] || ''), js: String(a[2] || '') };
   }
-  $('#share').addEventListener('click', async () => {
+  async function share() {
     const url = location.origin + location.pathname + '#' + await encodeShare(getCode());
     history.replaceState(null, '', url);
     try { await navigator.clipboard.writeText(url); toast('Share link copied'); }
     catch { window.prompt('Copy this link:', url); }
-  });
+  }
 
   /* ───────── download / open / format ───────── */
-  $('#download').addEventListener('click', () => {
+  function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buildDoc(false)], { type: 'text/html' }));
     a.download = 'saralpad.html';
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  });
+  }
   $('#newtab').addEventListener('click', () => {
     const url = URL.createObjectURL(new Blob([buildDoc(false)], { type: 'text/html' }));
     window.open(url, '_blank', 'noopener');
@@ -323,7 +337,6 @@
       toast('Fix the syntax error first: ' + String(err.message || err).split('\n')[0].slice(0, 80));
     }
   }
-  $('#format').addEventListener('click', format);
 
   /* ───────── layout: split, mobile view, theme ───────── */
   const work = $('#work');
@@ -346,17 +359,260 @@
   const setView = (v) => { document.body.dataset.view = v; if (v === 'code') eds[activeTab].refresh(); };
   $('#to-out').addEventListener('click', () => setView('out'));
   $('#to-code').addEventListener('click', () => setView('code'));
-  $('#run').addEventListener('click', () => { run(); setView('out'); });
 
   const setTheme = (t) => { document.documentElement.dataset.theme = t; store.set('saral.theme', t); };
   setTheme(store.get('saral.theme', null) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
-  $('#theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 
   addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key === 'Enter') { e.preventDefault(); run(); }
     else if (mod && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveSnap(); }
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); format(); }
+    else if (mod && !e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); openAI(); }
+    else if (e.key === 'Escape') closeMenu();
+  });
+
+  /* ───────── AI helper ───────── */
+  // The AI helper stays hidden until AI_URL points at a chat-completions endpoint this site is allowed to call.
+  const AI_URL = '';
+  const AI_ON = !!AI_URL;
+  $$('[data-act="ai"]').forEach((b) => { b.hidden = !AI_ON; });
+  const AI_SYSTEM = 'You are the coding helper inside SaralPad, an online HTML, CSS and JavaScript editor used by beginners. ' +
+    'When asked to build, change or fix something, reply with exactly three fenced code blocks in this order: ```html (page body content only: no <html>, <head>, <body>, <style> or <script> tags), ```css, ```js. ' +
+    'Always return the complete code for all three blocks, never a partial diff. Use plain HTML, CSS and JavaScript only: no frameworks and no build tools. Make it look clean and work on phones. ' +
+    'After the blocks write one short sentence saying what you made or fixed. ' +
+    'When asked to explain, reply in plain text with short paragraphs and simple words, without rewriting the code. ' +
+    'Write in the same language as the user request.';
+  const aiPrompt = $('#ai-prompt'), aiStatusEl = $('#ai-status'), aiAnswer = $('#ai-answer');
+  let aiBusy = false;
+
+  function aiStatus(msg, kind) { aiStatusEl.textContent = msg; aiStatusEl.className = 'status' + (kind ? ' ' + kind : ''); }
+  function openAI() {
+    if (!AI_ON) return;
+    if (!aiBusy) aiStatus(errList.length ? 'Your code has ' + errList.length + ' console error(s). "Fix my errors" will send them to AI.' : '');
+    $('#dlg-ai').showModal(); aiPrompt.focus();
+  }
+  async function askAI(text) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    try {
+      const res = await fetch(AI_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+        body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: AI_SYSTEM }, { role: 'user', content: text }] }),
+      });
+      if (!res.ok) throw new Error(res.status === 429 ? 'busy' : 'http');
+      const data = await res.json();
+      const out = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (!out) throw new Error('empty');
+      return String(out);
+    } finally { clearTimeout(timer); }
+  }
+  function parseBlocks(text) {
+    const out = {}, re = /```([\w-]*)[^\n]*\n([\s\S]*?)```/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const lang = m[1].toLowerCase(), k = lang === 'javascript' ? 'js' : lang;
+      if (KEYS.includes(k) && out[k] == null) out[k] = m[2].replace(/\s+$/, '');
+    }
+    return out;
+  }
+  async function runAI(mode) {
+    if (aiBusy) return;
+    const want = aiPrompt.value.trim(), code = getCode(), keep = $('#ai-keep').checked;
+    const hasCode = !!(code.html + code.css + code.js).trim();
+    if (mode === 'build' && !want) { aiStatus('First write what you want to build.', 'bad'); aiPrompt.focus(); return; }
+    if (mode !== 'build' && !hasCode) { aiStatus('There is no code in the editor yet.', 'bad'); return; }
+    const mine = '```html\n' + code.html + '\n```\n```css\n' + code.css + '\n```\n```js\n' + code.js + '\n```';
+    const sendsCode = mode !== 'build' || (keep && hasCode);
+    if (sendsCode && mine.length > 24000) { aiStatus('Your code is too long for the free AI service. Untick "Keep my current code" or shorten it.', 'bad'); return; }
+    let ask;
+    if (mode === 'build') ask = sendsCode ? 'Here is my current code:\n' + mine + '\n\nChange it like this: ' + want : 'Build this: ' + want;
+    else if (mode === 'fix') ask = 'Here is my code:\n' + mine + '\n\n' +
+      (errList.length ? 'The browser console shows these errors:\n' + errList.slice(0, 8).join('\n') : 'It is not working as expected.') +
+      (want ? '\nMore detail from me: ' + want : '') + '\n\nFind and fix the problems. Return the full corrected code, then one sentence on what was wrong.';
+    else ask = 'Here is my code:\n' + mine + '\n\n' + (want ? 'My question: ' + want : 'Explain what this code does, step by step, for a beginner.') + '\nDo not rewrite the code. Answer in plain text.';
+
+    aiBusy = true;
+    $$('[data-ai]').forEach((b) => { b.disabled = true; });
+    aiAnswer.hidden = true;
+    aiStatus('AI is working. This can take up to a minute…', 'busy');
+    try {
+      const text = await askAI(ask);
+      if (mode === 'explain') { aiAnswer.textContent = text.trim(); aiAnswer.hidden = false; aiStatus(''); return; }
+      const got = parseBlocks(text);
+      if (!Object.keys(got).length) { aiAnswer.textContent = text.trim(); aiAnswer.hidden = false; aiStatus('AI replied without code. Its answer is below. Try asking again in more detail.', 'bad'); return; }
+      const base = sendsCode ? code : { html: '', css: '', js: '' };
+      const note = text.slice(text.lastIndexOf('```') + 3).trim().split('\n')[0].slice(0, 140);
+      aiStatus('');
+      $('#dlg-ai').close();
+      applyCode({ html: got.html != null ? got.html : base.html, css: got.css != null ? got.css : base.css, js: got.js != null ? got.js : base.js }, 'AI', note || 'AI code added to the editor');
+      showTab('html'); setView('out');
+    } catch (err) {
+      aiStatus(err.name === 'AbortError' ? 'AI took too long. Please try again.'
+        : err.message === 'busy' ? 'The free AI service is busy right now. Wait a few seconds and try again.'
+        : err.message === 'empty' ? 'AI sent back an empty answer. Please try again.'
+        : 'Could not reach the AI service. Check your internet connection and try again.', 'bad');
+    } finally {
+      aiBusy = false;
+      $$('[data-ai]').forEach((b) => { b.disabled = false; });
+    }
+  }
+  $$('[data-ai]').forEach((b) => b.addEventListener('click', () => runAI(b.dataset.ai)));
+  $$('#ai-chips button').forEach((b) => b.addEventListener('click', () => { aiPrompt.value = b.textContent; $('#ai-keep').checked = false; aiPrompt.focus(); }));
+  aiPrompt.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); runAI('build'); } });
+
+  /* ───────── Data → Code ───────── */
+  const SAMPLE_DATA = 'name,city,subject,score\nAarav,Ahmedabad,Maths,82\nDiya,Surat,Science,91\nKabir,Pune,English,67\nMeera,Jaipur,Maths,74\nRohan,Indore,Science,88\nSara,Bhopal,English,95';
+  const dataIn = $('#data-in'), dataInfo = $('#data-info');
+  let parsed = null;
+
+  function parseCSV(text) {
+    const first = text.split(/\r?\n/)[0];
+    const delim = ['\t', ';', '|'].reduce((best, d) => (first.split(d).length > first.split(best).length ? d : best), ',');
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); cell = ''; if (row.some((c) => c.trim() !== '')) rows.push(row); row = []; };
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch !== '"') cell += ch;
+        else if (text[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else if (ch === '"' && cell === '') quoted = true;
+      else if (ch === delim) { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += ch;
+    }
+    endRow();
+    if (rows.length < 2) throw new Error('Paste at least a heading line and one line of data.');
+    const cols = rows[0].map((h, i) => h.trim() || 'column' + (i + 1));
+    return rows.slice(1).map((r) => Object.fromEntries(cols.map((c, i) => {
+      const v = (r[i] == null ? '' : r[i]).trim();
+      return [c, /^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(v) ? Number(v) : v];
+    })));
+  }
+  function parseData(raw) {
+    const text = raw.trim();
+    if (!text) throw new Error('');
+    let rows;
+    if (/^[[{]/.test(text)) {
+      let json;
+      try { json = JSON.parse(text); } catch (e) { throw new Error('This looks like JSON but it has a mistake: ' + e.message); }
+      if (!Array.isArray(json)) json = Object.values(json).find((v) => Array.isArray(v) && v.length) || [json];
+      rows = json.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : { value: v }));
+    } else rows = parseCSV(text);
+    if (!rows.length) throw new Error('No rows found in this data.');
+    const total = rows.length;
+    rows = rows.slice(0, 1000);
+    const cols = [];
+    rows.forEach((r) => Object.keys(r).forEach((k) => { if (!cols.includes(k)) cols.push(k); }));
+    rows = rows.map((r) => Object.fromEntries(cols.map((c) => {
+      const v = r[c];
+      return [c, v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : v];
+    })));
+    const numCol = cols.find((c) => rows.some((r) => typeof r[c] === 'number') && rows.every((r) => typeof r[c] === 'number' || r[c] === ''));
+    return { rows, cols, total, numCol, labelCol: cols.find((c) => c !== numCol) || cols[0] };
+  }
+  function readData() {
+    const chart = $('#data-kind input[value="chart"]');
+    try {
+      parsed = parseData(dataIn.value);
+      dataInfo.className = 'status';
+      dataInfo.textContent = 'Found ' + parsed.total + ' row' + (parsed.total === 1 ? '' : 's') + ' and ' + parsed.cols.length + ' column' + (parsed.cols.length === 1 ? '' : 's') + ': ' +
+        parsed.cols.slice(0, 8).join(', ') + (parsed.cols.length > 8 ? '…' : '') + (parsed.total > 1000 ? '. Only the first 1000 rows will be used.' : '');
+      chart.disabled = !parsed.numCol;
+    } catch (e) {
+      parsed = null;
+      dataInfo.className = 'status' + (e.message ? ' bad' : '');
+      dataInfo.textContent = e.message;
+      chart.disabled = false;
+    }
+    if (chart.disabled && chart.checked) $('#data-kind input[value="table"]').checked = true;
+  }
+
+  const GEN_BASE_CSS = 'body {\n  font-family: system-ui, sans-serif;\n  margin: 0;\n  padding: 24px;\n  background: #f5f7fb;\n  color: #1a1f36;\n}\n\nh1 { margin: 0 0 16px; }\n';
+  const GENERATORS = {
+    table: (d, data) => ({
+      html: '<h1>My data</h1>\n<input id="search" type="search" placeholder="Search…">\n<p id="count"></p>\n<div class="wrap">\n  <table>\n    <thead id="head"></thead>\n    <tbody id="body"></tbody>\n  </table>\n</div>',
+      css: GEN_BASE_CSS + '\n#search {\n  width: 100%;\n  max-width: 320px;\n  padding: 10px 12px;\n  border: 1px solid #cdd3e1;\n  border-radius: 8px;\n  font: inherit;\n}\n\n#count { color: #68708a; font-size: 14px; }\n\n.wrap { overflow-x: auto; background: white; border-radius: 12px; box-shadow: 0 2px 12px rgba(20, 30, 70, 0.08); }\n\ntable { border-collapse: collapse; width: 100%; }\n\nth, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e6e9f2; white-space: nowrap; }\n\nth { background: #eef1fb; cursor: pointer; user-select: none; }\n\ntbody tr:hover { background: #f7f9ff; }',
+      js: '// Your data. Edit it here and the page updates.\nconst data = ' + data + ';\n\nconst columns = ' + JSON.stringify(d.cols) + ';\nconst search = document.getElementById("search");\nconst head = document.getElementById("head");\nconst body = document.getElementById("body");\nconst count = document.getElementById("count");\nlet sortBy = null;\nlet ascending = true;\n\nfunction render() {\n  // 1. Keep only rows that match the search box\n  const q = search.value.toLowerCase();\n  const rows = data.filter((row) =>\n    columns.some((c) => String(row[c]).toLowerCase().includes(q))\n  );\n\n  // 2. Sort by the column that was clicked\n  if (sortBy) {\n    rows.sort((a, b) => {\n      const x = a[sortBy], y = b[sortBy];\n      const diff = typeof x === "number" && typeof y === "number"\n        ? x - y\n        : String(x).localeCompare(String(y));\n      return ascending ? diff : -diff;\n    });\n  }\n\n  // 3. Draw the heading row\n  head.innerHTML = "";\n  const headRow = document.createElement("tr");\n  for (const c of columns) {\n    const th = document.createElement("th");\n    th.textContent = c + (sortBy === c ? (ascending ? " ▲" : " ▼") : "");\n    th.onclick = () => {\n      ascending = sortBy === c ? !ascending : true;\n      sortBy = c;\n      render();\n    };\n    headRow.append(th);\n  }\n  head.append(headRow);\n\n  // 4. Draw the data rows\n  body.innerHTML = "";\n  for (const row of rows) {\n    const tr = document.createElement("tr");\n    for (const c of columns) {\n      const td = document.createElement("td");\n      td.textContent = row[c];\n      tr.append(td);\n    }\n    body.append(tr);\n  }\n  count.textContent = rows.length + " of " + data.length + " rows";\n}\n\nsearch.addEventListener("input", render);\nrender();',
+    }),
+    cards: (d, data) => ({
+      html: '<h1>My data</h1>\n<div id="grid" class="grid"></div>',
+      css: GEN_BASE_CSS + '\n.grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  gap: 16px;\n}\n\n.card {\n  background: white;\n  border-radius: 14px;\n  padding: 16px;\n  box-shadow: 0 2px 12px rgba(20, 30, 70, 0.08);\n}\n\n.card h2 { margin: 0 0 8px; font-size: 18px; }\n\n.card p { margin: 4px 0; font-size: 14px; }\n\n.card span { color: #68708a; }',
+      js: '// Your data. Edit it here and the page updates.\nconst data = ' + data + ';\n\nconst columns = ' + JSON.stringify(d.cols) + ';\nconst grid = document.getElementById("grid");\n\nfor (const row of data) {\n  const card = document.createElement("article");\n  card.className = "card";\n\n  // The first column becomes the card title\n  const title = document.createElement("h2");\n  title.textContent = row[columns[0]];\n  card.append(title);\n\n  // Every other column becomes a "label: value" line\n  for (const c of columns.slice(1)) {\n    const line = document.createElement("p");\n    const label = document.createElement("span");\n    label.textContent = c + ": ";\n    line.append(label, String(row[c]));\n    card.append(line);\n  }\n\n  grid.append(card);\n}',
+    }),
+    list: (d, data) => ({
+      html: '<h1>My data</h1>\n<ul id="list"></ul>',
+      css: GEN_BASE_CSS + '\nul { list-style: none; padding: 0; margin: 0; max-width: 640px; background: white; border-radius: 12px; box-shadow: 0 2px 12px rgba(20, 30, 70, 0.08); }\n\nli { padding: 12px 16px; border-bottom: 1px solid #e6e9f2; }\n\nli:last-child { border-bottom: 0; }\n\nli span { color: #68708a; }',
+      js: '// Your data. Edit it here and the page updates.\nconst data = ' + data + ';\n\nconst columns = ' + JSON.stringify(d.cols) + ';\nconst list = document.getElementById("list");\n\nfor (const row of data) {\n  const item = document.createElement("li");\n\n  // First column in bold, the rest after it\n  const main = document.createElement("strong");\n  main.textContent = row[columns[0]];\n  const rest = document.createElement("span");\n  const others = columns.slice(1).map((c) => row[c]).filter((v) => v !== "");\n  rest.textContent = others.length ? " — " + others.join(", ") : "";\n\n  item.append(main, rest);\n  list.append(item);\n}',
+    }),
+    chart: (d, data) => ({
+      html: '<h1>' + d.numCol.replace(/[<&]/g, '') + ' by ' + d.labelCol.replace(/[<&]/g, '') + '</h1>\n<div id="chart" class="chart"></div>',
+      css: GEN_BASE_CSS + '\n.chart { max-width: 720px; background: white; padding: 20px; border-radius: 14px; box-shadow: 0 2px 12px rgba(20, 30, 70, 0.08); }\n\n.row { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 12px; margin: 10px 0; font-size: 14px; }\n\n.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n.track { background: #eef1fb; border-radius: 6px; height: 20px; }\n\n.bar { height: 100%; border-radius: 6px; background: #4f6df5; transition: width 0.6s; }\n\n.value { text-align: right; font-variant-numeric: tabular-nums; }',
+      js: '// Your data. Edit it here and the page updates.\nconst data = ' + data + ';\n\n// Which column names the bars, and which column sets their length\nconst labelColumn = ' + JSON.stringify(d.labelCol) + ';\nconst valueColumn = ' + JSON.stringify(d.numCol) + ';\n\nconst chart = document.getElementById("chart");\nconst biggest = Math.max(...data.map((row) => Number(row[valueColumn]) || 0)) || 1;\n\nfor (const row of data) {\n  const value = Number(row[valueColumn]) || 0;\n\n  const line = document.createElement("div");\n  line.className = "row";\n\n  const label = document.createElement("span");\n  label.className = "label";\n  label.textContent = row[labelColumn];\n\n  const track = document.createElement("div");\n  track.className = "track";\n  const bar = document.createElement("div");\n  bar.className = "bar";\n  bar.style.width = (Math.max(value, 0) / biggest) * 100 + "%";\n  track.append(bar);\n\n  const number = document.createElement("span");\n  number.className = "value";\n  number.textContent = value;\n\n  line.append(label, track, number);\n  chart.append(line);\n}',
+    }),
+  };
+
+  let dataTimer;
+  dataIn.addEventListener('input', () => { clearTimeout(dataTimer); dataTimer = setTimeout(readData, 250); });
+  $('#data-sample').addEventListener('click', () => { dataIn.value = SAMPLE_DATA; readData(); });
+  $('#data-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2e6) { dataInfo.className = 'status bad'; dataInfo.textContent = 'That file is over 2 MB. Use a smaller one.'; return; }
+    file.text().then((t) => { dataIn.value = t; readData(); });
+    e.target.value = '';
+  });
+  $('#data-go').addEventListener('click', () => {
+    readData();
+    if (!parsed) { if (!dataInfo.textContent) { dataInfo.className = 'status bad'; dataInfo.textContent = 'Paste some data first, or press "Use sample data".'; } dataIn.focus(); return; }
+    const kind = $('#data-kind input:checked').value;
+    const code = GENERATORS[kind](parsed, JSON.stringify(parsed.rows, null, 2));
+    $('#dlg-data').close();
+    applyCode(code, 'Data → Code', 'Page created from ' + parsed.rows.length + ' rows. The data is in the JS tab.');
+    showTab('js'); setView('out');
+  });
+  const openData = () => { $('#dlg-data').showModal(); dataIn.focus(); };
+
+  /* ───────── header menu, text size, start over ───────── */
+  const menu = $('#menu'), more = $('#more');
+  function closeMenu() { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); }
+  more.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    more.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+
+  function setFont(step) {
+    const size = Math.min(22, Math.max(11, store.get('saral.font', 14) + step));
+    store.set('saral.font', size);
+    document.documentElement.style.setProperty('--ed-size', size + 'px');
+    KEYS.forEach((k) => eds[k].refresh());
+  }
+  setFont(0);
+
+  const ACTIONS = {
+    run: () => { run(); setView('out'); },
+    ai: openAI,
+    aifix: () => { openAI(); runAI('fix'); },
+    data: openData,
+    templates: () => $('#dlg-templates').showModal(),
+    share, format, download,
+    snaps: openSnaps,
+    theme: toggleTheme,
+    shortcuts: () => $('#dlg-keys').showModal(),
+    reset: () => { applyCode(TEMPLATES[0], 'start over', 'Started over with the starter code'); showTab('html'); },
+    'font-': () => setFont(-1),
+    'font+': () => setFont(1),
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (b && ACTIONS[b.dataset.act]) {
+      if (!b.closest('.menu-row')) closeMenu();
+      ACTIONS[b.dataset.act]();
+    } else if (!menu.hidden && !menu.contains(e.target)) closeMenu();
   });
 
   /* ───────── start ───────── */
