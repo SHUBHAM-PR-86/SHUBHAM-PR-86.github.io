@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My code — your saved and recent programs | SaralPad</title>
+<meta name="description" content="Find every program you ran or saved on SaralPad. Search your code history and open any program again.">
+<link rel="canonical" href="https://shubham-pr-86.github.io/history/">
+<meta name="theme-color" content="#0f1117">
+<meta property="og:type" content="website">
+<meta property="og:title" content="My code — your saved and recent programs | SaralPad">
+<meta property="og:description" content="Find every program you ran or saved on SaralPad. Search your code history and open any program again.">
+<meta property="og:url" content="https://shubham-pr-86.github.io/history/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<meta name="robots" content="noindex">
+<script src="/config.js"></script>
+<script src="/site.js"></script>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="/" aria-label="SaralPad home">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round"><path d="M3 12q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/><path d="M3 22q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/></g><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe3ff"/><stop offset="1" stop-color="#6c5cff"/></linearGradient></defs></svg>
+      <span>Saral<b>Pad</b></span>
+    </a>
+  <span class="grow"></span>
+  <nav class="actions"><a class="btn primary" href="/">Open the editor</a><button class="btn account" id="account" hidden>Sign in</button></nav>
+</header>
+
+<!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
+  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><script>
+  (function () {
+    var small = window.innerWidth < 760;
+    window.atOptions = {
+      'key': small ? '798c80c7dca8af7edd267602e14370cd' : '74b3e4d4bf86093d96c56a1e3510aa03',
+      'format': 'iframe', 'height': small ? 50 : 90, 'width': small ? 320 : 728, 'params': {}
+    };
+    document.write('<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + window.atOptions.key + '"></scr' + 'ipt>');
+  })();
+  </script></div>
+
+<div class="shell">
+  <nav class="rail" aria-label="SaralPad sections">
+    <a href="/" title="HTML, CSS and JavaScript editor"><b>&lt;/&gt;</b><span>Web</span></a>
+    <a href="/python/" title="Online Python compiler"><b>Py</b><span>Python</span></a>
+    <a href="/java/" title="Online Java compiler"><b>Jv</b><span>Java</span></a>
+    <a href="/dart/" title="Online Dart compiler"><b>Dt</b><span>Dart</span></a>
+    <a href="/c/" title="Online C compiler"><b>C</b><span>C</span></a>
+    <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
+    <i></i>
+    <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
+    <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
+  </nav>
+  <main class="content wide">
+    <h1>My code</h1>
+    <p class="lead">Everything you ran or saved. Search it, open it again, or delete what you do not need.</p>
+    <div class="two">
+      <input class="field" type="search" id="hist-search" placeholder="Search your code" aria-label="Search your code">
+      <select class="field" id="hist-lang" aria-label="Language"><option value="">All languages</option></select>
+    </div>
+    <p class="dlg-note" id="hist-note"></p>
+    <div id="hist-list"></div>
+
+  <!-- ═══ AD SLOT 3: Adsterra banner 300x250 ═══ -->
+  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><script>
+    atOptions = { 'key': '52626060ad46f154a46f61d669ed31ed', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
+  </script>
+  <script data-cfasync="false" src="https://bauval.org/22/52626060ad46f154a46f61d669ed31ed"></script></div>
+
+  <footer class="foot">
+    <span>© <span id="year">2026</span> SaralPad</span>
+    <a href="/about.html">About &amp; contact</a>
+    <a href="/privacy.html">Privacy policy</a>
+  </footer>
+  </main>
+  <!-- ═══ AD SLOT 4 (side, 160x600, wide screens only): replace this comment with your ad code ═══ -->
+    <aside class="ad-slot" id="ad-side" data-label="Ad slot 4 · side 160×600"><!-- paste ad code here --></aside>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="/history.js"></script>
+</body>
+</html>

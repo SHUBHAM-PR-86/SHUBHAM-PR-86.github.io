@@ -19,6 +19,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 <link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script src="site.js"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"SaralPad","url":"https://shubham-pr-86.github.io/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","description":"Free online HTML, CSS and JavaScript compiler with live preview, console, device preview and link sharing.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
@@ -45,6 +47,7 @@
       <button class="btn hide-sm" data-act="templates">Templates</button>
       <button class="btn hide-sm" data-act="share" title="Copy a link to your code">Share</button>
       <button class="btn" id="more" aria-haspopup="true" aria-expanded="false">More ▾</button>
+      <button class="btn account" id="account" hidden>Sign in</button>
     </nav>
     <div class="menu" id="menu" hidden>
       <button class="only-sm" data-act="data">Data → Code</button>
@@ -52,6 +55,7 @@
       <button class="only-sm" data-act="share">Share link</button>
       <button data-act="format">Format code <kbd>Ctrl+Shift+F</kbd></button>
       <button data-act="snaps">Snapshots <kbd>Ctrl+S</kbd></button>
+      <a href="/history/">My code history</a>
       <button data-act="download">Download .html</button>
       <div class="menu-row"><span>Text size</span><button data-act="font-" aria-label="Smaller text">A−</button><button data-act="font+" aria-label="Bigger text">A+</button></div>
       <button data-act="theme">Light / dark theme</button>
@@ -72,6 +76,19 @@
   })();
   </script></div>
 
+  <div class="body">
+  <nav class="rail" aria-label="SaralPad sections">
+    <a href="/" title="HTML, CSS and JavaScript editor"><b>&lt;/&gt;</b><span>Web</span></a>
+    <a href="/python/" title="Online Python compiler"><b>Py</b><span>Python</span></a>
+    <a href="/java/" title="Online Java compiler"><b>Jv</b><span>Java</span></a>
+    <a href="/dart/" title="Online Dart compiler"><b>Dt</b><span>Dart</span></a>
+    <a href="/c/" title="Online C compiler"><b>C</b><span>C</span></a>
+    <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
+    <i></i>
+    <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
+    <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
+  </nav>
   <main class="work" id="work">
     <section class="pane editor-pane" aria-label="Code editor">
       <div class="tabs" role="tablist">
@@ -119,6 +136,9 @@
       </div>
     </section>
   </main>
+  <!-- ═══ AD SLOT 4 (side, 160x600, wide screens only): replace this comment with your ad code ═══ -->
+    <aside class="ad-slot" id="ad-side" data-label="Ad slot 4 · side 160×600"><!-- paste ad code here --></aside>
+  </div>
 
   <!-- ═══ AD SLOT 2 (bottom banner, 728x90 / 320x50): replace this comment with your ad code ═══ -->
   <div class="ad-slot" id="ad-bottom" data-label="Ad slot 2 · bottom banner 728×90"><!-- paste ad code here --></div>
@@ -135,6 +155,8 @@
     <div><h3>Phone and tablet sizes</h3><p>Check your layout at 375px and 768px with one click, without opening browser dev tools.</p></div>
     <div><h3>Share with one link</h3><p>Share packs your whole project into the link itself. Anyone who opens it gets your exact code. No upload, no server.</p></div>
     <div><h3>Snapshots</h3><p>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a version. Go back to any earlier snapshot when an experiment goes wrong.</p></div>
+    <div><h3>Python, Java, Dart, C, C++</h3><p>Need another language? Run <a href="/python/">Python</a>, <a href="/java/">Java</a>, <a href="/dart/">Dart</a>, <a href="/c/">C</a> and <a href="/cpp/">C++</a> from the side bar.</p></div>
+    <div><h3>Developer tools</h3><p>A <a href="/tools/">JSON formatter, regex tester, Base64, colour contrast</a> and more, all in your browser.</p></div>
     <div><h3>Format and download</h3><p>Clean up messy code with Format, then download everything as a single <code>.html</code> file that works offline.</p></div>
   </div>
 

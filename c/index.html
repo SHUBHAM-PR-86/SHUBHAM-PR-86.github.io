@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online C Compiler — run C code free | SaralPad</title>
+<meta name="description" content="Free online C compiler and editor. Write C code, give input, press Run and see the output in seconds. Examples, share links and saved history. Nothing to install.">
+<link rel="canonical" href="https://shubham-pr-86.github.io/c/">
+<meta name="theme-color" content="#0f1117">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Online C Compiler — run C code free | SaralPad">
+<meta property="og:description" content="Free online C compiler and editor. Write C code, give input, press Run and see the output in seconds. Examples, share links and saved history. Nothing to install.">
+<meta property="og:url" content="https://shubham-pr-86.github.io/c/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"SaralPad C compiler","url":"https://shubham-pr-86.github.io/c/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","description":"Free online C compiler with input, examples and share links.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<script src="/config.js"></script>
+<script src="/site.js"></script>
+</head>
+<body data-view="code" data-lang="c">
+
+<div class="app">
+  <header class="bar">
+    <a class="brand" href="/" aria-label="SaralPad home">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round"><path d="M3 12q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/><path d="M3 22q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/></g><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe3ff"/><stop offset="1" stop-color="#6c5cff"/></linearGradient></defs></svg>
+      <span>Saral<b>Pad</b></span>
+    </a>
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <nav class="actions" aria-label="Editor actions">
+      <button class="btn primary" id="run" data-act="run" title="Run (Ctrl+Enter)">▶ Run</button>
+      <button class="btn hide-sm" data-act="share" title="Copy a link to your code">Share</button>
+      <button class="btn" id="more" aria-haspopup="true" aria-expanded="false">More ▾</button>
+      <button class="btn account" id="account" hidden>Sign in</button>
+    </nav>
+    <div class="menu" id="menu" hidden>
+      <button class="only-sm" data-act="share">Share link</button>
+      <button data-act="download">Download main.c</button>
+      <button data-act="copyout">Copy the output</button>
+      <div class="menu-row"><span>Text size</span><button data-act="font-" aria-label="Smaller text">A−</button><button data-act="font+" aria-label="Bigger text">A+</button></div>
+      <button data-act="theme">Light / dark theme</button>
+      <button data-act="reset">Start over</button>
+    </div>
+  </header>
+
+  <!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
+  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><script>
+  (function () {
+    var small = window.innerWidth < 760;
+    window.atOptions = {
+      'key': small ? '798c80c7dca8af7edd267602e14370cd' : '74b3e4d4bf86093d96c56a1e3510aa03',
+      'format': 'iframe', 'height': small ? 50 : 90, 'width': small ? 320 : 728, 'params': {}
+    };
+    document.write('<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + window.atOptions.key + '"></scr' + 'ipt>');
+  })();
+  </script></div>
+
+  <div class="body">
+  <nav class="rail" aria-label="SaralPad sections">
+    <a href="/" title="HTML, CSS and JavaScript editor"><b>&lt;/&gt;</b><span>Web</span></a>
+    <a href="/python/" title="Online Python compiler"><b>Py</b><span>Python</span></a>
+    <a href="/java/" title="Online Java compiler"><b>Jv</b><span>Java</span></a>
+    <a href="/dart/" title="Online Dart compiler"><b>Dt</b><span>Dart</span></a>
+    <a href="/c/" title="Online C compiler"><b>C</b><span>C</span></a>
+    <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
+    <i></i>
+    <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
+    <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
+  </nav>
+  <main class="work" id="work">
+    <section class="pane editor-pane" aria-label="Code editor">
+      <div class="tabs">
+        <span class="tab is-on"><i class="dot js"></i>main.c</span>
+        <select class="pill" id="examples" aria-label="Load an example"><option value="">Examples</option></select>
+        <span class="grow"></span>
+        <button class="tab view-switch" id="to-out">Output →</button>
+      </div>
+      <div class="editors"><div class="ed is-on" id="editor"></div></div>
+    </section>
+
+    <div class="gutter" id="gutter" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+
+    <section class="pane out-pane" aria-label="Output">
+      <div class="tabs">
+        <button class="tab view-switch" id="to-code">← Code</button>
+        <span class="tab is-on">Output</span>
+        <span class="run-status" id="out-status" role="status"></span>
+        <span class="grow"></span>
+        <span class="size">GCC 15</span>
+      </div>
+      <pre class="run-out" id="out" aria-live="polite"></pre>
+      <div class="console" id="input-box">
+        <div class="console-head">
+          <button class="tab" id="input-toggle">Input <small>(what the program reads)</small></button>
+        </div>
+        <div class="console-body">
+          <textarea id="stdin" class="stdin" spellcheck="false" aria-label="Program input" placeholder="If your program asks for input, type it here before you press Run. One value per line."></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- ═══ AD SLOT 4 (side, 160x600, wide screens only): replace this comment with your ad code ═══ -->
+    <aside class="ad-slot" id="ad-side" data-label="Ad slot 4 · side 160×600"><!-- paste ad code here --></aside>
+  </div>
+</div>
+
+<article class="content">
+  <h1>Online C compiler</h1>
+  <p class="lead">Write C on the left, press <strong>Run</strong> and read the output on the right. It is free, there is nothing to install, and it works on a phone too. Good for lab programs, pointers and arrays practice, and checking small pieces of code quickly.</p>
+
+  <div class="features">
+    <div><h3>Run in seconds</h3><p>Your program is compiled and run with GCC 15. Errors are shown with their line numbers.</p></div>
+    <div><h3>Give input</h3><p>Programs that read from the keyboard work. Type the input in the Input box before you run.</p></div>
+    <div><h3>Ready examples</h3><p>Open Examples to load small programs: hello world, reading input, and more.</p></div>
+    <div><h3>Share with one link</h3><p>Share copies a link that contains your code and input. Anyone who opens it sees the same program.</p></div>
+    <div><h3>Your history</h3><p>Every program you run is kept in <a href="/history/">My code</a>, so you can search for it and open it again.</p></div>
+    <div><h3>More languages</h3><p>Switch from the side bar: <a href="/python/">Python</a>, <a href="/java/">Java</a>, <a href="/dart/">Dart</a>, <a href="/c/">C</a>, <a href="/cpp/">C++</a> and <a href="/">HTML, CSS &amp; JS</a>.</p></div>
+  </div>
+
+  <!-- ═══ AD SLOT 3: Adsterra banner 300x250 ═══ -->
+  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><script>
+    atOptions = { 'key': '52626060ad46f154a46f61d669ed31ed', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
+  </script>
+  <script data-cfasync="false" src="https://bauval.org/22/52626060ad46f154a46f61d669ed31ed"></script></div>
+
+  <h2>How to use it</h2>
+  <ol>
+    <li>Type your code in the editor, or pick one from <strong>Examples</strong>.</li>
+    <li>If the program reads input, type it in the <strong>Input</strong> box, one value per line.</li>
+    <li>Press <strong>Run</strong> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+    <li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to keep a copy in <a href="/history/">My code</a>.</li>
+  </ol>
+
+  <h2>Questions</h2>
+  <details><summary>Is this C compiler free?</summary><p>Yes. It is free to use and is supported by advertising.</p></details>
+  <details><summary>Which compiler is used?</summary><p>Your program is compiled with GCC 15 on Linux.</p></details>
+  <details><summary>How do I give input to my program?</summary><p>Type everything the program will read in the Input box before you press Run, each value on its own line. The program cannot ask you questions while it is running.</p></details>
+  <details><summary>Where does my code run?</summary><p>When you press Run, your code and input are sent to <a href="https://godbolt.org/" rel="noopener">Compiler Explorer</a>, a free public service that compiles and runs it and sends back the output. Do not put passwords or private data in your code.</p></details>
+  <details><summary>Are there limits?</summary><p>Programs that run for a long time or print a very large amount of text are stopped. The program cannot open network connections or read files.</p></details>
+
+  <footer class="foot">
+    <span>© <span id="year">2026</span> SaralPad</span>
+    <a href="/about.html">About &amp; contact</a>
+    <a href="/privacy.html">Privacy policy</a>
+  </footer>
+</article>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="/lang.js"></script>
+</body>
+</html>

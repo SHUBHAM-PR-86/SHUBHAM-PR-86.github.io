@@ -231,6 +231,7 @@
     if (last && last.html === code.html && last.css === code.css && last.js === code.js) return false;
     snaps.unshift({ t: Date.now(), label: label || '', ...code });
     store.set('saral.snaps', snaps.slice(0, 30));
+    if (window.Saral) window.Saral.history.add('web', code); // also listed on the My code page
     return true;
   }
   function renderSnaps() {
@@ -622,7 +623,13 @@
   (async () => {
     let shared = null;
     try { shared = await decodeShare(location.hash); } catch { toast('That share link is broken or cut short.'); }
-    if (shared) {
+    const fromHistory = /^#h=(.+)$/.exec(location.hash);
+    const item = fromHistory && window.Saral && window.Saral.history.get(fromHistory[1]);
+    if (item && item.code && typeof item.code === 'object') {
+      if (store.get('saral.code', null)) snapshot('before opening saved code');
+      setCode(item.code);
+      history.replaceState(null, '', location.pathname);
+    } else if (shared) {
       if (store.get('saral.code', null)) snapshot('before opening a shared link');
       setCode(shared);
       toast('Opened shared code');

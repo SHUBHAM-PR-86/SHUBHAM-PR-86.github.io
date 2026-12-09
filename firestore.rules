@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Each user's saved code: private to that user.
+    match /users/{uid}/history/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.code is string && request.resource.data.code.size() < 200000;
+    }
+
+    // Blog posts: everyone can read, only the signed-in author can write.
+    match /posts/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && validPost();
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && validPost();
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    function validPost() {
+      let d = request.resource.data;
+      return d.title is string && d.title.size() > 2 && d.title.size() <= 120
+        && d.body is string && d.body.size() > 19 && d.body.size() <= 40000
+        && d.tags is list && d.tags.size() <= 5
+        && d.author is string && d.author.size() <= 80;
+    }
+  }
+}
