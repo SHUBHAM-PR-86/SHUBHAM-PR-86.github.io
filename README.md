@@ -2,7 +2,7 @@
 
 Free online HTML, CSS and JavaScript compiler with live preview, console, device sizes, snapshots and link sharing.
 
-Live: https://shubham-pr-86.github.io/saralpad/
+Live: https://shubham-pr-86.github.io/
 
 Plain static site: `index.html`, `style.css`, `app.js`. No build step.
 
