@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LavaCode — Free Online HTML, CSS & JavaScript Compiler with Live Preview</title>
+<meta name="description" content="LavaCode is a free online HTML, CSS and JavaScript compiler. Write code, see the live preview instantly, debug in the built-in console, test on phone and tablet sizes, and share your code with one link. No sign-up.">
+<meta name="keywords" content="online html compiler, html css js editor, javascript playground, live preview, online code editor, html runner">
+<link rel="canonical" href="https://shubham-pr-86.github.io/lavacode/">
+<meta name="theme-color" content="#141110">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LavaCode — Free Online HTML, CSS & JS Compiler">
+<meta property="og:description" content="Write HTML, CSS and JavaScript and see it run instantly. Console, device preview, snapshots and one-link sharing. Free, no sign-up.">
+<meta property="og:url" content="https://shubham-pr-86.github.io/lavacode/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"LavaCode","url":"https://shubham-pr-86.github.io/lavacode/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","description":"Free online HTML, CSS and JavaScript compiler with live preview, console, device preview and link sharing.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+
+<!-- ═══ GOOGLE SEARCH CONSOLE: paste your verification <meta> tag on the next line ═══ -->
+
+<!-- ═══ ADSENSE / AD NETWORK HEAD CODE: paste the <script> your ad network gives you on the next line ═══ -->
+
+</head>
+<body data-view="code">
+
+<div class="app">
+  <header class="bar">
+    <a class="brand" href="./" aria-label="LavaCode home">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 2c1 6 8 8 8 16a8 8 0 0 1-16 0c0-3 1.500-5 3-6 0 3 1 4 2 4 1-5-1-9 3-14z" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs></svg>
+      <span>Lava<b>Code</b></span>
+    </a>
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <nav class="actions" aria-label="Editor actions">
+      <button class="btn primary" id="run" title="Run (Ctrl+Enter)">▶ Run</button>
+      <label class="toggle" title="Run automatically while you type"><input type="checkbox" id="auto" checked><span>Auto</span></label>
+      <button class="btn" id="format" title="Format code (Ctrl+Shift+F)">Format</button>
+      <button class="btn" id="templates">Templates</button>
+      <button class="btn" id="snaps" title="Snapshots (Ctrl+S saves one)">Snapshots</button>
+      <button class="btn" id="share">Share</button>
+      <button class="btn" id="download">Download</button>
+      <button class="btn icon" id="theme" title="Switch light / dark" aria-label="Switch theme">◐</button>
+    </nav>
+  </header>
+
+  <!-- ═══ AD SLOT 1 (top banner, 728x90 / 320x50): replace this comment with your ad code. Keep no spaces around it. ═══ -->
+  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><!-- paste ad code here --></div>
+
+  <main class="work" id="work">
+    <section class="pane editor-pane" aria-label="Code editor">
+      <div class="tabs" role="tablist">
+        <button class="tab is-on" role="tab" data-tab="html"><i class="dot html"></i>HTML</button>
+        <button class="tab" role="tab" data-tab="css"><i class="dot css"></i>CSS</button>
+        <button class="tab" role="tab" data-tab="js"><i class="dot js"></i>JS</button>
+        <span class="grow"></span>
+        <button class="tab view-switch" id="to-out">Output →</button>
+      </div>
+      <div class="editors">
+        <div class="ed is-on" id="ed-html"></div>
+        <div class="ed" id="ed-css"></div>
+        <div class="ed" id="ed-js"></div>
+      </div>
+    </section>
+
+    <div class="gutter" id="gutter" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+
+    <section class="pane out-pane" aria-label="Output">
+      <div class="tabs">
+        <button class="tab view-switch" id="to-code">← Code</button>
+        <div class="seg" role="group" aria-label="Preview size">
+          <button class="is-on" data-w="" title="Full width">Desktop</button>
+          <button data-w="768" title="768px wide">Tablet</button>
+          <button data-w="375" title="375px wide">Phone</button>
+        </div>
+        <span class="size" id="size"></span>
+        <span class="grow"></span>
+        <button class="tab" id="newtab" title="Open output in a new tab">Open ↗</button>
+      </div>
+      <div class="stage" id="stage"></div>
+      <div class="console" id="console">
+        <div class="console-head">
+          <button class="tab" id="con-toggle" aria-expanded="true">Console <span class="badge" id="con-count" hidden>0</span></button>
+          <span class="grow"></span>
+          <button class="tab" id="con-clear">Clear</button>
+        </div>
+        <div class="console-body">
+          <div class="logs" id="logs" aria-live="polite"></div>
+          <form class="repl" id="repl" autocomplete="off">
+            <span>›</span><input id="repl-in" aria-label="Run JavaScript in the preview" placeholder="Run JavaScript in the preview…" spellcheck="false">
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══ AD SLOT 2 (bottom banner, 728x90 / 320x50): replace this comment with your ad code ═══ -->
+  <div class="ad-slot" id="ad-bottom" data-label="Ad slot 2 · bottom banner 728×90"><!-- paste ad code here --></div>
+</div>
+
+<article class="content">
+  <h1>Free online HTML, CSS &amp; JavaScript compiler</h1>
+  <p class="lead">LavaCode runs your HTML, CSS and JavaScript right in the browser. Type on the left, see the result on the right. Nothing to install, no account, and your code stays on your device.</p>
+
+  <div class="features">
+    <div><h3>Live preview</h3><p>The output updates as you type. Turn off Auto and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> when you want to run by hand.</p></div>
+    <div><h3>Built-in console</h3><p>See <code>console.log</code> output and JavaScript errors under the preview, and run one-line commands against your page.</p></div>
+    <div><h3>Phone and tablet sizes</h3><p>Check your layout at 375px and 768px with one click, without opening browser dev tools.</p></div>
+    <div><h3>Share with one link</h3><p>Share packs your whole project into the link itself. Anyone who opens it gets your exact code. No upload, no server.</p></div>
+    <div><h3>Snapshots</h3><p>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a version. Go back to any earlier snapshot when an experiment goes wrong.</p></div>
+    <div><h3>Format and download</h3><p>Clean up messy code with Format, then download everything as a single <code>.html</code> file that works offline.</p></div>
+  </div>
+
+  <!-- ═══ AD SLOT 3 (in-content, responsive / 300x250): replace this comment with your ad code ═══ -->
+  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><!-- paste ad code here --></div>
+
+  <h2>How to use it</h2>
+  <ol>
+    <li>Write your markup in the <strong>HTML</strong> tab, styles in <strong>CSS</strong> and scripts in <strong>JS</strong>.</li>
+    <li>Watch the preview update, or press <strong>Run</strong>.</li>
+    <li>Open the <strong>Console</strong> to read logs and errors.</li>
+    <li>Press <strong>Share</strong> to copy a link, or <strong>Download</strong> to keep the file.</li>
+  </ol>
+
+  <h2>Questions</h2>
+  <details><summary>Is LavaCode free?</summary><p>Yes. The editor is free to use and is supported by advertising.</p></details>
+  <details><summary>Do I need to sign up?</summary><p>No. Your code is saved automatically in your own browser, so it is still there when you come back on the same device.</p></details>
+  <details><summary>Where is my code stored?</summary><p>Only in your browser's local storage. LavaCode has no server that receives your code. A share link contains the code inside the link itself.</p></details>
+  <details><summary>Can I use external libraries?</summary><p>Yes. Add a <code>&lt;script src="…"&gt;</code> or <code>&lt;link&gt;</code> tag in the HTML tab that points to any CDN.</p></details>
+  <details><summary>Which browsers are supported?</summary><p>Current versions of Chrome, Edge, Firefox, Safari and Opera, on desktop and mobile.</p></details>
+
+  <footer class="foot">
+    <span>© <span id="year">2026</span> LavaCode</span>
+    <a href="about.html">About &amp; contact</a>
+    <a href="privacy.html">Privacy policy</a>
+  </footer>
+</article>
+
+<dialog id="dlg-templates" class="dlg">
+  <form method="dialog" class="dlg-head"><h2>Templates</h2><button class="btn icon" aria-label="Close">✕</button></form>
+  <p class="dlg-note">Loading a template replaces your current code. A snapshot of it is saved first.</p>
+  <div class="cards" id="tpl-list"></div>
+</dialog>
+
+<dialog id="dlg-snaps" class="dlg">
+  <form method="dialog" class="dlg-head"><h2>Snapshots</h2><button class="btn icon" aria-label="Close">✕</button></form>
+  <p class="dlg-note">Saved versions of your code, kept in this browser. <button class="btn small" id="snap-now" type="button">Save snapshot now</button></p>
+  <div class="snap-list" id="snap-list"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
