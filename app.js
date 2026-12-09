@@ -12,8 +12,8 @@
   const TEMPLATES = [
     {
       name: 'Starter', note: 'A heading, a button and a click counter',
-      html: '<main>\n  <h1>Hello, LavaCode 🔥</h1>\n  <p>Edit the code on the left. The preview updates as you type.</p>\n  <button id="btn">Clicked 0 times</button>\n</main>',
-      css: 'body {\n  margin: 0;\n  min-height: 100vh;\n  display: grid;\n  place-items: center;\n  font-family: system-ui, sans-serif;\n  background: #fff7ed;\n  color: #431407;\n}\n\nmain { text-align: center; padding: 24px; }\n\nbutton {\n  font: inherit;\n  padding: 10px 18px;\n  border: 0;\n  border-radius: 10px;\n  background: #ea580c;\n  color: white;\n  cursor: pointer;\n}\n\nbutton:hover { background: #c2410c; }',
+      html: '<main>\n  <h1>Hello, SaralPad 👋</h1>\n  <p>Edit the code on the left. The preview updates as you type.</p>\n  <button id="btn">Clicked 0 times</button>\n</main>',
+      css: 'body {\n  margin: 0;\n  min-height: 100vh;\n  display: grid;\n  place-items: center;\n  font-family: system-ui, sans-serif;\n  background: #eef2ff;\n  color: #1e1b4b;\n}\n\nmain { text-align: center; padding: 24px; }\n\nbutton {\n  font: inherit;\n  padding: 10px 18px;\n  border: 0;\n  border-radius: 10px;\n  background: #4f46e5;\n  color: white;\n  cursor: pointer;\n}\n\nbutton:hover { background: #4338ca; }',
       js: 'const btn = document.getElementById("btn");\nlet count = 0;\n\nbtn.addEventListener("click", () => {\n  count++;\n  btn.textContent = `Clicked ${count} times`;\n  console.log("count is", count);\n});',
     },
     {
@@ -61,7 +61,7 @@
   for (const k of KEYS) {
     const host = $('#ed-' + k);
     eds[k] = window.CodeMirror ? CodeMirror(host, {
-      mode: MODES[k], theme: 'lava', lineNumbers: true, lineWrapping: true,
+      mode: MODES[k], theme: 'saral', lineNumbers: true, lineWrapping: true,
       tabSize: 2, indentUnit: 2, autoCloseTags: true, autoCloseBrackets: true,
       matchBrackets: true, styleActiveLine: true,
       extraKeys: {
@@ -93,7 +93,7 @@
   const savedEl = $('#saved');
   let saveTimer, runTimer;
   function save() {
-    savedEl.textContent = store.set('lava.code', getCode()) ? 'Saved in this browser' : 'Could not save (storage is off)';
+    savedEl.textContent = store.set('saral.code', getCode()) ? 'Saved in this browser' : 'Could not save (storage is off)';
   }
   function onChange() {
     if (loading) return;
@@ -105,7 +105,7 @@
   /* ───────── preview ───────── */
   // Runs inside the preview: forwards console output and errors to the editor page.
   const HOOK = '(function(){' +
-    'var send=function(t,x){try{parent.postMessage({__lava:1,type:t,text:x},"*")}catch(e){}};' +
+    'var send=function(t,x){try{parent.postMessage({__saral:1,type:t,text:x},"*")}catch(e){}};' +
     'var fmt=function(v){if(typeof v==="string")return v;if(v instanceof Error)return v.stack||String(v);' +
     'if(typeof v==="function")return v.toString();if(v&&v.nodeType===1)return v.outerHTML.slice(0,400);' +
     'if(v&&typeof v==="object"){try{var seen=[];return JSON.stringify(v,function(k,x){if(x&&typeof x==="object"){' +
@@ -115,8 +115,8 @@
     'console.clear=function(){send("clear","")};' +
     'addEventListener("error",function(e){send("error",e.message||"Error loading a resource")},true);' +
     'addEventListener("unhandledrejection",function(e){send("error","Unhandled promise rejection: "+fmt(e.reason))});' +
-    'addEventListener("message",function(e){if(e.source!==parent||!e.data||typeof e.data.__lavaEval!=="string")return;' +
-    'try{send("result",fmt((0,eval)(e.data.__lavaEval)))}catch(err){send("error",String(err))}});' +
+    'addEventListener("message",function(e){if(e.source!==parent||!e.data||typeof e.data.__saralEval!=="string")return;' +
+    'try{send("result",fmt((0,eval)(e.data.__saralEval)))}catch(err){send("error",String(err))}});' +
     '})();';
 
   function buildDoc(withHook) {
@@ -132,7 +132,7 @@
       return doc;
     }
     return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-      (withHook ? '' : '<title>Made with LavaCode</title>\n') + hook + style + '\n</head>\n<body>\n' + html + '\n' + script + '\n</body>\n</html>';
+      (withHook ? '' : '<title>Made with SaralPad</title>\n') + hook + style + '\n</head>\n<body>\n' + html + '\n' + script + '\n</body>\n</html>';
   }
 
   const stage = $('#stage');
@@ -175,7 +175,7 @@
     if (type === 'error') { conCount.textContent = ++errCount; conCount.hidden = false; }
   }
   addEventListener('message', (e) => {
-    if (!frame || e.source !== frame.contentWindow || !e.data || e.data.__lava !== 1) return;
+    if (!frame || e.source !== frame.contentWindow || !e.data || e.data.__saral !== 1) return;
     addLog(String(e.data.type), String(e.data.text));
   });
   $('#con-clear').addEventListener('click', clearLogs);
@@ -190,7 +190,7 @@
     const cmd = replIn.value.trim();
     if (!cmd || !frame) return;
     addLog('cmd', cmd);
-    frame.contentWindow.postMessage({ __lavaEval: cmd }, '*');
+    frame.contentWindow.postMessage({ __saralEval: cmd }, '*');
     replHist.push(cmd); replPos = replHist.length; replIn.value = '';
   });
   replIn.addEventListener('keydown', (e) => {
@@ -207,7 +207,7 @@
   }
 
   /* ───────── snapshots ───────── */
-  const getSnaps = () => store.get('lava.snaps', []);
+  const getSnaps = () => store.get('saral.snaps', []);
   function snapshot(label) {
     const code = getCode();
     if (!(code.html + code.css + code.js).trim()) return false;
@@ -215,7 +215,7 @@
     const last = snaps[0];
     if (last && last.html === code.html && last.css === code.css && last.js === code.js) return false;
     snaps.unshift({ t: Date.now(), label: label || '', ...code });
-    store.set('lava.snaps', snaps.slice(0, 30));
+    store.set('saral.snaps', snaps.slice(0, 30));
     return true;
   }
   function renderSnaps() {
@@ -234,7 +234,7 @@
       restore.onclick = () => { snapshot('before restore'); setCode(s); $('#dlg-snaps').close(); toast('Snapshot restored'); };
       const del = document.createElement('button');
       del.className = 'btn small danger'; del.textContent = 'Delete';
-      del.onclick = () => { const all = getSnaps(); all.splice(i, 1); store.set('lava.snaps', all); renderSnaps(); };
+      del.onclick = () => { const all = getSnaps(); all.splice(i, 1); store.set('saral.snaps', all); renderSnaps(); };
       row.append(info, restore, del);
       list.append(row);
     });
@@ -294,7 +294,7 @@
   $('#download').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buildDoc(false)], { type: 'text/html' }));
-    a.download = 'lavacode.html';
+    a.download = 'saralpad.html';
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
@@ -348,8 +348,8 @@
   $('#to-code').addEventListener('click', () => setView('code'));
   $('#run').addEventListener('click', () => { run(); setView('out'); });
 
-  const setTheme = (t) => { document.documentElement.dataset.theme = t; store.set('lava.theme', t); };
-  setTheme(store.get('lava.theme', null) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  const setTheme = (t) => { document.documentElement.dataset.theme = t; store.set('saral.theme', t); };
+  setTheme(store.get('saral.theme', null) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
   $('#theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
   addEventListener('keydown', (e) => {
@@ -367,11 +367,11 @@
     let shared = null;
     try { shared = await decodeShare(location.hash); } catch { toast('That share link is broken or cut short.'); }
     if (shared) {
-      if (store.get('lava.code', null)) snapshot('before opening a shared link');
+      if (store.get('saral.code', null)) snapshot('before opening a shared link');
       setCode(shared);
       toast('Opened shared code');
     } else {
-      setCode(store.get('lava.code', null) || TEMPLATES[0]);
+      setCode(store.get('saral.code', null) || TEMPLATES[0]);
     }
     showSize();
   })();
