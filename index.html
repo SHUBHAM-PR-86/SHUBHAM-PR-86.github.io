@@ -49,8 +49,17 @@
     </nav>
   </header>
 
-  <!-- ═══ AD SLOT 1 (top banner, 728x90 / 320x50): replace this comment with your ad code. Keep no spaces around it. ═══ -->
-  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><!-- paste ad code here --></div>
+  <!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
+  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><script>
+  (function () {
+    var small = window.innerWidth < 760;
+    window.atOptions = {
+      'key': small ? '798c80c7dca8af7edd267602e14370cd' : '74b3e4d4bf86093d96c56a1e3510aa03',
+      'format': 'iframe', 'height': small ? 50 : 90, 'width': small ? 320 : 728, 'params': {}
+    };
+    document.write('<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + window.atOptions.key + '"></scr' + 'ipt>');
+  })();
+  </script></div>
 
   <main class="work" id="work">
     <section class="pane editor-pane" aria-label="Code editor">
@@ -116,8 +125,11 @@
     <div><h3>Format and download</h3><p>Clean up messy code with Format, then download everything as a single <code>.html</code> file that works offline.</p></div>
   </div>
 
-  <!-- ═══ AD SLOT 3 (in-content, responsive / 300x250): replace this comment with your ad code ═══ -->
-  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><!-- paste ad code here --></div>
+  <!-- ═══ AD SLOT 3: Adsterra banner 300x250 ═══ -->
+  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><script>
+    atOptions = { 'key': '52626060ad46f154a46f61d669ed31ed', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
+  </script>
+  <script data-cfasync="false" src="https://bauval.org/22/52626060ad46f154a46f61d669ed31ed"></script></div>
 
   <h2>How to use it</h2>
   <ol>
