@@ -2,32 +2,80 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() { return request.auth != null; }
+    function isUser(uid) { return signedIn() && request.auth.uid == uid; }
+
     // Each user's saved code: private to that user.
     match /users/{uid}/history/{id} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid
+      allow read, delete: if isUser(uid);
+      allow write: if isUser(uid)
         && request.resource.data.code is string && request.resource.data.code.size() < 200000;
     }
 
-    // Blog posts: everyone can read, only the signed-in author can write.
-    match /posts/{id} {
+    // Projects of the web editor: private to their owner.
+    match /users/{uid}/projects/{id} {
+      allow read, delete: if isUser(uid);
+      allow write: if isUser(uid)
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.html is string && request.resource.data.html.size() < 300000
+        && request.resource.data.css is string && request.resource.data.css.size() < 300000
+        && request.resource.data.js is string && request.resource.data.js.size() < 300000;
+    }
+
+    // Reading list: private to the reader.
+    match /users/{uid}/saved/{id} {
+      allow read, write: if isUser(uid);
+    }
+
+    // Public author profile: name, photo and a short bio.
+    match /authors/{uid} {
       allow read: if true;
-      allow create: if request.auth != null
+      allow write: if isUser(uid)
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 300));
+    }
+
+    // Blog posts: published posts are public, drafts only for their author.
+    match /posts/{id} {
+      allow read: if resource.data.status == 'published' || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && validPost();
-      allow update: if request.auth != null
+      allow update: if signedIn()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == resource.data.uid
         && validPost();
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      // one like per reader
+      match /likes/{uid} {
+        allow read: if true;
+        allow create: if isUser(uid) && request.resource.data.keys().hasOnly(['at']);
+        allow delete: if isUser(uid);
+      }
+
+      // responses: anyone signed in can write; the writer or the post's author can delete
+      match /comments/{cid} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+          && request.resource.data.author is string && request.resource.data.author.size() <= 80;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid
+          || get(/databases/$(database)/documents/posts/$(id)).data.uid == request.auth.uid);
+      }
     }
 
     function validPost() {
       let d = request.resource.data;
       return d.title is string && d.title.size() > 2 && d.title.size() <= 120
-        && d.body is string && d.body.size() > 19 && d.body.size() <= 40000
+        && d.body is string && d.body.size() > 19 && d.body.size() <= 60000
         && d.tags is list && d.tags.size() <= 5
-        && d.author is string && d.author.size() <= 80;
+        && d.author is string && d.author.size() <= 80
+        && d.status in ['draft', 'published']
+        && (!('subtitle' in d) || (d.subtitle is string && d.subtitle.size() <= 200))
+        && (!('cover' in d) || (d.cover is string && d.cover.size() <= 500));
     }
   }
 }

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare two HTML codes and their outputs side by side | SaralPad</title>
+<meta name="description" content="Paste two versions of HTML and see both outputs next to each other, with the changed lines highlighted. Pick the better one and open it in the editor. Free, no sign-up.">
+<link rel="canonical" href="https://saralpad.revastechnologies.com/compare/">
+<meta name="theme-color" content="#0f1117">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Compare two HTML codes and their outputs side by side | SaralPad">
+<meta property="og:description" content="Paste two versions of HTML and see both outputs next to each other, with the changed lines highlighted. Pick the better one and open it in the editor. Free, no sign-up.">
+<meta property="og:url" content="https://saralpad.revastechnologies.com/compare/">
+<meta property="og:site_name" content="SaralPad">
+<meta property="og:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Compare two HTML codes and their outputs side by side | SaralPad">
+<meta name="twitter:description" content="Paste two versions of HTML and see both outputs next to each other, with the changed lines highlighted. Pick the better one and open it in the editor. Free, no sign-up.">
+<meta name="twitter:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"SaralPad","item":"https://saralpad.revastechnologies.com/"},{"@type":"ListItem","position":2,"name":"Compare HTML","item":"https://saralpad.revastechnologies.com/compare/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"SaralPad HTML compare","url":"https://saralpad.revastechnologies.com/compare/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script src="/config.js"></script>
+<script src="/site.js"></script>
+</head>
+<body data-page="compare">
+
+<header class="bar">
+  <a class="brand" href="/" aria-label="SaralPad home">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round"><path d="M3 12q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/><path d="M3 22q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/></g><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe3ff"/><stop offset="1" stop-color="#6c5cff"/></linearGradient></defs></svg>
+      <span>Saral<b>Pad</b></span>
+    </a>
+  <span class="grow"></span>
+  <nav class="actions"><button class="btn search-btn" data-search title="Search tools, pages, actions and your code (Ctrl+K)">⌕ <span class="hide-sm">Search</span> <kbd class="hide-sm">Ctrl K</kbd></button><a class="btn primary" href="/">Open the editor</a><button class="btn account" id="account" hidden>Sign in</button></nav>
+</header>
+
+<!-- ═══ AD SLOT 1: top banners (config.js: ads.slots.top and top2) ═══ -->
+  <div class="ad-row" id="ad-top"><div class="ad-slot" data-ad="top" data-label="Ad · top 728×90"></div><div class="ad-slot" data-ad="top2" data-label="Ad · top, wide screens"></div></div>
+
+<div class="shell">
+  <nav class="rail" aria-label="SaralPad sections">
+    <a href="/" title="HTML, CSS and JavaScript editor"><b>&lt;/&gt;</b><span>Web</span></a>
+    <a href="/python/" title="Online Python compiler"><b>Py</b><span>Python</span></a>
+    <a href="/java/" title="Online Java compiler"><b>Jv</b><span>Java</span></a>
+    <a href="/dart/" title="Online Dart compiler"><b>Dt</b><span>Dart</span></a>
+    <a href="/c/" title="Online C compiler"><b>C</b><span>C</span></a>
+    <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
+    <i></i>
+    <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/compare/" title="Compare two HTML codes and their outputs"><b>⇆</b><span>Compare</span></a>
+    <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
+    <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
+  </nav>
+  <main class="content wide full">
+    <h1>Compare two HTML codes</h1>
+    <p class="lead">Paste two versions of a page. Both outputs show side by side, the changed lines are highlighted, and you can open the one you like in the editor.</p>
+    <div class="cmp-bar">
+      <div class="seg" role="group" aria-label="What to show" id="cmp-view">
+        <button class="is-on" data-view="both" type="button">Code and output</button>
+        <button data-view="out" type="button">Outputs only</button>
+        <button data-view="diff" type="button">Changed lines</button>
+      </div>
+      <div class="seg" role="group" aria-label="Preview size" id="cmp-size">
+        <button class="is-on" data-w="" type="button">Full</button>
+        <button data-w="768" type="button">Tablet</button>
+        <button data-w="375" type="button">Phone</button>
+      </div>
+      <span class="grow"></span>
+      <button class="btn small" type="button" id="cmp-mine" title="Put the HTML and CSS from the editor into A">Load my editor code into A</button>
+      <button class="btn small" type="button" id="cmp-swap">⇄ Swap A and B</button>
+      <button class="btn small" type="button" id="cmp-clear">Clear both</button>
+    </div>
+    <p class="status" id="cmp-status" role="status"></p>
+    <div class="cmp" id="cmp" data-view="both">
+      <section class="cmp-side" aria-label="Code A">
+        <div class="cmp-head"><b class="cmp-tag">A</b><span class="cmp-stat" id="stat-a"></span><span class="grow"></span><button class="btn small primary" type="button" data-use="a">Open A in the editor</button></div>
+        <div class="cmp-ed" id="ed-a"></div>
+        <div class="cmp-out"><iframe id="out-a" title="Output of A" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
+      </section>
+      <section class="cmp-side" aria-label="Code B">
+        <div class="cmp-head"><b class="cmp-tag">B</b><span class="cmp-stat" id="stat-b"></span><span class="grow"></span><button class="btn small primary" type="button" data-use="b">Open B in the editor</button></div>
+        <div class="cmp-ed" id="ed-b"></div>
+        <div class="cmp-out"><iframe id="out-b" title="Output of B" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
+      </section>
+    </div>
+    <div class="answer diff cmp-diff" id="cmp-diff" hidden></div>
+    <h2>How it works</h2>
+    <ol>
+      <li>Paste the first version in <strong>A</strong> and the second in <strong>B</strong>. A full page with <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code> works too.</li>
+      <li>Both outputs update as you type. Lines that differ are coloured: red in A, green in B.</li>
+      <li>Choose <strong>Changed lines</strong> to read only the differences, or <strong>Outputs only</strong> to compare the pages large.</li>
+      <li>Press <strong>Open A in the editor</strong> or <strong>Open B in the editor</strong> to keep working on the one you picked. It opens as a new project, so your current code is safe.</li>
+    </ol>
+
+  <!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads.slots.content) ═══ -->
+  <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>
+
+  <footer class="foot">
+    <span>© <span id="year">2026</span> SaralPad</span>
+    <a href="/about.html">About &amp; contact</a>
+    <a href="/privacy.html">Privacy policy</a>
+  </footer>
+  </main>
+  <!-- ═══ AD SLOT 4: side 160x600, wide screens only (config.js: ads.slots.side) ═══ -->
+    <aside class="ad-slot" id="ad-side" data-ad="side" data-label="Ad · side 160×600"></aside>
+</div>
+
+<!-- ═══ AD SLOT 2: bottom banner fixed to the screen, with a close button (config.js: ads.slots.bottom) ═══ -->
+<div class="ad-sticky" id="ad-sticky" hidden><div class="ad-slot" data-ad="bottom" data-label="Ad · sticky bottom 728×90"></div><button class="ad-close" type="button" aria-label="Close ad">✕</button></div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/xml-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/html-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/css-hint.min.js"></script>
+<script src="/compare.js"></script>
+</body>
+</html>

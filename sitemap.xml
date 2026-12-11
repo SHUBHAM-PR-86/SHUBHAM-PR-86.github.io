@@ -1,12 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://shubham-pr-86.github.io/</loc><priority>1.0</priority></url>
-<url><loc>https://shubham-pr-86.github.io/python/</loc></url>
-<url><loc>https://shubham-pr-86.github.io/java/</loc></url>
-<url><loc>https://shubham-pr-86.github.io/dart/</loc></url>
-<url><loc>https://shubham-pr-86.github.io/c/</loc></url>
-<url><loc>https://shubham-pr-86.github.io/cpp/</loc></url>
-<url><loc>https://shubham-pr-86.github.io/tools/</loc></url>
-<url><loc>https://shubham-pr-86.github.io/about.html</loc></url>
-<url><loc>https://shubham-pr-86.github.io/privacy.html</loc></url>
+<url><loc>https://saralpad.revastechnologies.com/</loc><lastmod>2026-12-11</lastmod><priority>1.0</priority></url>
+<url><loc>https://saralpad.revastechnologies.com/python/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/java/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/dart/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/c/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/cpp/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/json-formatter/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/remove-extra-spaces/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/text-compare/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/regex-tester/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/base64/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/url-encode/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/color-contrast/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/timestamp/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/hash-generator/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/uuid-password/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/text-case/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/jwt-decoder/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/tools/px-rem/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/compare/</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/about.html</loc><lastmod>2026-12-11</lastmod></url>
+<url><loc>https://saralpad.revastechnologies.com/privacy.html</loc><lastmod>2026-12-11</lastmod></url>
 </urlset>

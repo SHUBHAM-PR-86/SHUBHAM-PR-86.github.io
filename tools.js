@@ -1,7 +1,7 @@
 /* Developer tools. Everything here runs in the browser; nothing typed into a tool is sent anywhere. */
 (function () {
   'use strict';
-  const { $, toast } = window.Saral;
+  const { $, toast, cleanSpaces, TOOLS: PAGES } = window.Saral;
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -47,6 +47,24 @@
         };
         inp.addEventListener('input', () => go(2));
         el.append(label('Your JSON', inp), row(btn('Format', () => go(2), 'primary'), btn('Minify', () => go(0)), copyBtn(() => out.value)), msg, label('Result', out));
+      },
+    },
+    {
+      id: 'spaces', name: 'Remove extra spaces', desc: 'Clean up spaces, tabs and blank lines. The normal single space between words stays.',
+      make(el) {
+        const inp = area('Paste text or code with extra   spaces,\n\n\n   blank lines and spaces at line ends.   ', 9), out = area('', 9, { readonly: true }), msg = note();
+        const opt = (text, on) => { const c = h('input', { type: 'checkbox', checked: on }); return { c, el: h('label', { class: 'check' }, c, text) }; };
+        const inner = opt('Many spaces between words → one space', true), ends = opt('Remove spaces at the end of lines', true), lead = opt('Remove spaces at the start of lines (indentation)', false);
+        const blank = h('select', { class: 'field', 'aria-label': 'Blank lines' }, h('option', { value: 'one' }, 'Several blank lines → one'), h('option', { value: 'none' }, 'Remove all blank lines'), h('option', { value: 'keep' }, 'Keep blank lines'));
+        const kind = h('select', { class: 'field', 'aria-label': 'What kind of text' }, h('option', { value: '' }, 'Plain text'), h('option', { value: 'html' }, 'HTML (keeps <pre> as it is)'), h('option', { value: 'js' }, 'JavaScript or CSS (keeps strings as they are)'));
+        const go = () => {
+          out.value = cleanSpaces(inp.value, { inner: inner.c.checked, ends: ends.c.checked, indent: lead.c.checked, blank: blank.value, code: kind.value === 'js' ? 'js' : kind.value });
+          const gone = inp.value.length - out.value.length;
+          say(msg, inp.value ? (gone > 0 ? gone + ' characters removed · ' + out.value.length + ' left' : 'No extra spaces found.') : '');
+        };
+        [inp, blank, kind, inner.c, ends.c, lead.c].forEach((x) => x.addEventListener(x.tagName === 'TEXTAREA' ? 'input' : 'change', go));
+        el.append(label('Your text', inp), inner.el, ends.el, lead.el, h('div', { class: 'two' }, label('Blank lines', blank), label('Text is', kind)),
+          row(btn('Copy result', () => copy(out.value), 'primary'), btn('Put result back in the box', () => { inp.value = out.value; go(); })), msg, label('Result', out));
       },
     },
     {
@@ -274,16 +292,18 @@
     },
   ];
 
+  /* each tool has its own page, /tools/<page>/; old links such as /tools/#json still work */
+  const pageOf = (id) => (PAGES.find((x) => x[0] === id) || [])[1];
+  const legacy = TOOLS.find((x) => x.id === location.hash.slice(1));
+  if (legacy && pageOf(legacy.id)) { location.replace('/tools/' + pageOf(legacy.id) + '/'); return; }
   const nav = $('#tool-nav'), panel = $('#tool-panel');
-  TOOLS.forEach((t) => nav.append(h('a', { href: '#' + t.id }, t.name)));
-  function open() {
-    const t = TOOLS.find((x) => x.id === location.hash.slice(1)) || TOOLS[0];
-    [...nav.children].forEach((a) => { a.classList.toggle('is-on', a.hash === '#' + t.id); if (a.hash === '#' + t.id) nav.scrollLeft = a.offsetLeft - nav.offsetLeft - 8; });
-    panel.textContent = '';
-    panel.append(h('h2', {}, t.name), h('p', { class: 'dlg-note' }, t.desc));
-    t.make(panel);
-    document.title = t.name + ' — free online tool | SaralPad';
-  }
-  window.addEventListener('hashchange', open);
-  open();
+  if (!nav || !panel) return;
+  const order = PAGES.map((x) => TOOLS.find((t) => t.id === x[0])).filter(Boolean);
+  const t = TOOLS.find((x) => x.id === panel.dataset.tool) || order[0];
+  order.forEach((x) => nav.append(h('a', { href: '/tools/' + pageOf(x.id) + '/', class: x === t ? 'is-on' : '', 'aria-current': x === t ? 'page' : false }, x.name)));
+  const on = nav.querySelector('.is-on');
+  if (on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 8;
+  panel.append(h('p', { class: 'dlg-note' }, t.desc));
+  t.make(panel);
+  window.Saral.track('tool', { name: t.id });
 })();

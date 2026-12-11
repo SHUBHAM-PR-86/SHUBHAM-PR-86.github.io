@@ -1,8 +1,16 @@
-// Generates the language, tools, history and blog pages. Run: node build.mjs
-// index.html (the web editor) is written by hand and shares RAIL / the ad snippets below.
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Generates the language, tools, compare, history and blog pages, the sitemap and robots.txt.
+// Run: node build.mjs
+// index.html (the web editor), about.html and privacy.html are written by hand; this script keeps
+// their site address in step with SITE.
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 
-const SITE = 'https://shubham-pr-86.github.io';
+const file = (f) => new URL(f, import.meta.url);
+// The site address. Put your own domain or subdomain (for example saralpad.example.com) in a file
+// named CNAME and GitHub Pages serves the site there; without it the github.io address is used.
+const DOMAIN = existsSync(file('CNAME')) ? readFileSync(file('CNAME'), 'utf8').trim() : '';
+const SITE = DOMAIN ? 'https://' + DOMAIN : 'https://shubham-pr-86.github.io';
+const TODAY = new Date().toISOString().slice(0, 10);
+const BLOG_ON = !/firebase:\s*null/.test(readFileSync(file('config.js'), 'utf8'));
 const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16';
 
 const LOGO = '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round"><path d="M3 12q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/><path d="M3 22q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/></g><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe3ff"/><stop offset="1" stop-color="#6c5cff"/></linearGradient></defs></svg>';
@@ -16,30 +24,24 @@ export const RAIL = `<nav class="rail" aria-label="SaralPad sections">
     <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
     <i></i>
     <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/compare/" title="Compare two HTML codes and their outputs"><b>⇆</b><span>Compare</span></a>
     <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
     <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
   </nav>`;
 
-const AD_TOP = `<!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
-  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><script>
-  (function () {
-    var small = window.innerWidth < 760;
-    window.atOptions = {
-      'key': small ? '798c80c7dca8af7edd267602e14370cd' : '74b3e4d4bf86093d96c56a1e3510aa03',
-      'format': 'iframe', 'height': small ? 50 : 90, 'width': small ? 320 : 728, 'params': {}
-    };
-    document.write('<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + window.atOptions.key + '"></scr' + 'ipt>');
-  })();
-  </script></div>`;
-const AD_CONTENT = `<!-- ═══ AD SLOT 3: Adsterra banner 300x250 ═══ -->
-  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><script>
-    atOptions = { 'key': '52626060ad46f154a46f61d669ed31ed', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
-  </script>
-  <script data-cfasync="false" src="https://bauval.org/22/52626060ad46f154a46f61d669ed31ed"></script></div>`;
-const AD_SIDE = `<!-- ═══ AD SLOT 4 (side, 160x600, wide screens only): replace this comment with your ad code ═══ -->
-    <aside class="ad-slot" id="ad-side" data-label="Ad slot 4 · side 160×600"><!-- paste ad code here --></aside>`;
+// Ad slots are filled by site.js from config.js (ads.slots). Empty slots stay hidden.
+const AD_TOP = `<!-- ═══ AD SLOT 1: top banners (config.js: ads.slots.top and top2) ═══ -->
+  <div class="ad-row" id="ad-top"><div class="ad-slot" data-ad="top" data-label="Ad · top 728×90"></div><div class="ad-slot" data-ad="top2" data-label="Ad · top, wide screens"></div></div>`;
+const AD_BOTTOM = `<!-- ═══ AD SLOT 2: bottom banner, always on screen (config.js: ads.slots.bottom) ═══ -->
+  <div class="ad-slot" id="ad-bottom" data-ad="bottom" data-label="Ad · bottom 728×90"></div>`;
+const AD_STICKY = `<!-- ═══ AD SLOT 2: bottom banner fixed to the screen, with a close button (config.js: ads.slots.bottom) ═══ -->
+<div class="ad-sticky" id="ad-sticky" hidden><div class="ad-slot" data-ad="bottom" data-label="Ad · sticky bottom 728×90"></div><button class="ad-close" type="button" aria-label="Close ad">✕</button></div>`;
+const AD_CONTENT = `<!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads.slots.content) ═══ -->
+  <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>`;
+const AD_SIDE = `<!-- ═══ AD SLOT 4: side 160x600, wide screens only (config.js: ads.slots.side) ═══ -->
+    <aside class="ad-slot" id="ad-side" data-ad="side" data-label="Ad · side 160×600"></aside>`;
 
-const head = ({ title, desc, path, editor, extra = '' }) => `<!DOCTYPE html>
+const head = ({ title, desc, path, editor, extra = '', ld = [] }) => `<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
@@ -52,13 +54,23 @@ const head = ({ title, desc, path, editor, extra = '' }) => `<!DOCTYPE html>
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${SITE}${path}">
-<meta name="twitter:card" content="summary">
+<meta property="og:site_name" content="SaralPad">
+<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${desc}">
+<meta name="twitter:image" content="${SITE}/og.png">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-${editor ? `<link rel="stylesheet" href="${CM}/codemirror.min.css">\n` : ''}<link rel="stylesheet" href="/style.css">
-${extra}<script src="/config.js"></script>
+${editor ? `<link rel="stylesheet" href="${CM}/codemirror.min.css">\n<link rel="stylesheet" href="${CM}/addon/hint/show-hint.min.css">\n` : ''}<link rel="stylesheet" href="/style.css">
+${ld.map((x) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...x })}</script>\n`).join('')}${extra}<script src="/config.js"></script>
 <script src="/site.js"></script>
 </head>`;
 
@@ -67,6 +79,9 @@ const brand = `<a class="brand" href="/" aria-label="SaralPad home">
       <span>Saral<b>Pad</b></span>
     </a>`;
 const account = '<button class="btn account" id="account" hidden>Sign in</button>';
+const searchBtn = '<button class="btn search-btn" data-search title="Search tools, pages, actions and your code (Ctrl+K)">⌕ <span class="hide-sm">Search</span> <kbd class="hide-sm">Ctrl K</kbd></button>';
+const faqLd = (qa) => ({ '@type': 'FAQPage', mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) });
+const crumbs = (...items) => ({ '@type': 'BreadcrumbList', itemListElement: [['SaralPad', '/'], ...items].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + path })) });
 const foot = `<footer class="foot">
     <span>© <span id="year">2026</span> SaralPad</span>
     <a href="/about.html">About &amp; contact</a>
@@ -92,14 +107,22 @@ const LANGS = [
     faq: ['Which C++ standard is used?', 'Your program is compiled with GCC 15 and its default standard, which includes modern C++ features and the full STL.'] },
 ];
 
+const langFaq = (l) => [
+  [`Is this ${l.name} compiler free?`, 'Yes. It is free to use and is supported by advertising.'],
+  l.faq,
+  ['How do I give input to my program?', 'Type everything the program will read in the Input box before you press Run, each value on its own line. The program cannot ask you questions while it is running.'],
+  ['Where does my code run?', 'When you press Run, your code and input are sent to <a href="https://godbolt.org/" rel="noopener">Compiler Explorer</a>, a free public service that compiles and runs it and sends back the output. Do not put passwords or private data in your code.'],
+  ['Are there limits?', 'Programs that run for a long time or print a very large amount of text are stopped. The program cannot open network connections or read files.'],
+];
 const langPage = (l) => `${head({
   title: `Online ${l.name} Compiler — run ${l.name} code free | SaralPad`,
   desc: `Free online ${l.name} compiler and editor. Write ${l.name} code, give input, press Run and see the output in seconds. Examples, share links and saved history. Nothing to install.`,
   path: `/${l.id}/`, editor: true,
-  extra: `<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"SaralPad ${l.name} compiler","url":"${SITE}/${l.id}/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","description":"Free online ${l.name} compiler with input, examples and share links.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
-</script>
-`,
+  ld: [
+    { '@type': 'WebApplication', name: `SaralPad ${l.name} compiler`, url: `${SITE}/${l.id}/`, applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', description: `Free online ${l.name} compiler with input, examples and share links.`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+    faqLd(langFaq(l)),
+    crumbs([`${l.name} compiler`, `/${l.id}/`]),
+  ],
 })}
 <body data-view="code" data-lang="${l.id}">
 
@@ -110,6 +133,7 @@ const langPage = (l) => `${head({
     <nav class="actions" aria-label="Editor actions">
       <button class="btn primary" id="run" data-act="run" title="Run (Ctrl+Enter)">▶ Run</button>
       <button class="btn hide-sm" data-act="share" title="Copy a link to your code">Share</button>
+      ${searchBtn}
       <button class="btn" id="more" aria-haspopup="true" aria-expanded="false">More ▾</button>
       ${account}
     </nav>
@@ -117,6 +141,8 @@ const langPage = (l) => `${head({
       <button class="only-sm" data-act="share">Share link</button>
       <button data-act="download">Download ${l.file}</button>
       <button data-act="copyout">Copy the output</button>
+      <button data-act="clean">Remove extra spaces</button>
+      <button data-act="hints">Suggestions while typing <span>On</span></button>
       <div class="menu-row"><span>Text size</span><button data-act="font-" aria-label="Smaller text">A−</button><button data-act="font+" aria-label="Bigger text">A+</button></div>
       <button data-act="theme">Light / dark theme</button>
       <button data-act="reset">Start over</button>
@@ -132,6 +158,7 @@ const langPage = (l) => `${head({
       <div class="tabs">
         <span class="tab is-on"><i class="dot js"></i>${l.file}</span>
         <select class="pill" id="examples" aria-label="Load an example"><option value="">Examples</option></select>
+        <span class="size" id="chars"></span>
         <span class="grow"></span>
         <button class="tab view-switch" id="to-out">Output →</button>
       </div>
@@ -147,6 +174,7 @@ const langPage = (l) => `${head({
         <span class="run-status" id="out-status" role="status"></span>
         <span class="grow"></span>
         <span class="size">${l.ver}</span>
+        <button class="tab" data-act="run" title="Run the code again">⟳ Run again</button>
       </div>
       <pre class="run-out" id="out" aria-live="polite"></pre>
       <div class="console" id="input-box">
@@ -161,6 +189,8 @@ const langPage = (l) => `${head({
   </main>
   ${AD_SIDE}
   </div>
+
+  ${AD_BOTTOM}
 </div>
 
 <article class="content">
@@ -187,11 +217,7 @@ const langPage = (l) => `${head({
   </ol>
 
   <h2>Questions</h2>
-  <details><summary>Is this ${l.name} compiler free?</summary><p>Yes. It is free to use and is supported by advertising.</p></details>
-  <details><summary>${l.faq[0]}</summary><p>${l.faq[1]}</p></details>
-  <details><summary>How do I give input to my program?</summary><p>Type everything the program will read in the Input box before you press Run, each value on its own line. The program cannot ask you questions while it is running.</p></details>
-  <details><summary>Where does my code run?</summary><p>When you press Run, your code and input are sent to <a href="https://godbolt.org/" rel="noopener">Compiler Explorer</a>, a free public service that compiles and runs it and sends back the output. Do not put passwords or private data in your code.</p></details>
-  <details><summary>Are there limits?</summary><p>Programs that run for a long time or print a very large amount of text are stopped. The program cannot open network connections or read files.</p></details>
+  ${langFaq(l).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n  ')}
 
   ${foot}
 </article>
@@ -203,26 +229,27 @@ ${l.mode.map((m) => `<script src="${CM}/mode/${m}.min.js"></script>`).join('\n')
 <script src="${CM}/addon/edit/closebrackets.min.js"></script>
 <script src="${CM}/addon/edit/matchbrackets.min.js"></script>
 <script src="${CM}/addon/selection/active-line.min.js"></script>
+<script src="${CM}/addon/hint/show-hint.min.js"></script>
 <script src="/lang.js"></script>
 </body>
 </html>
 `;
 
 /* ── content pages (tools, history, blog) ── */
-const contentPage = ({ title, desc, path, extra, main, scripts }) => `${head({ title, desc, path, extra })}
-<body>
+const contentPage = ({ title, desc, path, extra, main, scripts, page, ld, editor, wide }) => `${head({ title, desc, path, extra, ld, editor })}
+<body data-page="${page}">
 
 <header class="bar">
   ${brand}
   <span class="grow"></span>
-  <nav class="actions"><a class="btn primary" href="/">Open the editor</a>${account}</nav>
+  <nav class="actions">${searchBtn}<a class="btn primary" href="/">Open the editor</a>${account}</nav>
 </header>
 
 ${AD_TOP}
 
 <div class="shell">
   ${RAIL}
-  <main class="content wide">
+  <main class="content wide${wide ? ' full' : ''}">
 ${main}
 
   ${AD_CONTENT}
@@ -232,26 +259,103 @@ ${main}
   ${AD_SIDE}
 </div>
 
+${AD_STICKY}
+
 <div class="toast" id="toast" role="status"></div>
 ${scripts}
 </body>
 </html>
 `;
 
-const pages = {
-  'tools/index.html': contentPage({
-    title: 'Free developer tools — JSON formatter, regex tester, Base64 and more | SaralPad',
-    desc: 'Free online tools for students and developers: JSON formatter, regex tester, Base64 and URL encoder, colour contrast checker, timestamp converter, hash generator, JWT decoder and text compare. Everything runs in your browser.',
-    path: '/tools/',
-    main: `    <h1>Developer tools</h1>
-    <p class="lead">Small tools you need every day while coding. They run in your browser, so what you paste is not sent anywhere.</p>
-    <div class="tools">
+/* ── developer tools: a hub page and one page per tool, so each can be found in search ── */
+const TOOLS = [ // id (as in tools.js), page, title for search engines, description
+  ['json', 'json-formatter', 'JSON Formatter and Validator — format, minify and check JSON online', 'Free online JSON formatter and validator. Paste JSON to format it with indentation, minify it, or find the exact line of a mistake. Runs in your browser.'],
+  ['spaces', 'remove-extra-spaces', 'Remove Extra Spaces — clean whitespace and blank lines online', 'Remove extra spaces, tabs and blank lines from text or code in one click, and keep the normal single space between words. Free and private: it runs in your browser.'],
+  ['diff', 'text-compare', 'Text Compare — find the difference between two texts online', 'Paste two versions of text or code and see which lines were added or removed, highlighted line by line. Free online diff checker.'],
+  ['regex', 'regex-tester', 'Regex Tester — test regular expressions online with highlighting', 'Try a JavaScript regular expression on your own text and see every match and group highlighted as you type. Free online regex tester.'],
+  ['base64', 'base64', 'Base64 Encode and Decode online — text, Unicode and emoji', 'Encode text to Base64 or decode Base64 back to text. Works with Hindi, Gujarati and any other language, and emoji. Free and private.'],
+  ['url', 'url-encode', 'URL Encode and Decode online — with query string reader', 'Make text safe for a link with URL encoding, decode an encoded link, and see every query parameter of a URL listed. Free online tool.'],
+  ['color', 'color-contrast', 'Colour Converter and Contrast Checker — HEX, RGB, HSL, WCAG', 'Convert colours between HEX, RGB and HSL, and check whether text is readable on a background with the WCAG contrast ratio. Free online tool.'],
+  ['time', 'timestamp', 'Unix Timestamp Converter — epoch to date and back', 'Turn a Unix timestamp in seconds or milliseconds into a readable date, or a date into a timestamp, in your time zone and UTC. Free online tool.'],
+  ['hash', 'hash-generator', 'Hash Generator — SHA-256, SHA-1 and SHA-512 online', 'Get the SHA-256, SHA-1 and SHA-512 hash of any text instantly. The text never leaves your browser. Free online hash generator.'],
+  ['random', 'uuid-password', 'UUID and Strong Password Generator online', 'Make random UUIDs (v4) and strong passwords of any length, with or without symbols. Generated on your device. Free online tool.'],
+  ['text', 'text-case', 'Word and Character Counter, Case Converter — camelCase, snake_case', 'Count words, characters and lines, and change text to UPPER, lower, Title Case, camelCase, PascalCase, snake_case or kebab-case. Free online tool.'],
+  ['jwt', 'jwt-decoder', 'JWT Decoder — read a JSON Web Token online', 'Decode a JSON Web Token to read its header and payload and see when it expires. The token never leaves your browser. Free online JWT decoder.'],
+  ['units', 'px-rem', 'px to rem Converter and Number Base Converter', 'Convert px to rem for CSS with any root size, and numbers between decimal, binary, hex and octal. Free online tool.'],
+];
+const toolsLayout = `    <div class="tools">
       <nav class="tool-nav" id="tool-nav" aria-label="Tools"></nav>
       <section class="tool-panel" id="tool-panel"></section>
+    </div>`;
+
+const pages = {
+  'tools/index.html': contentPage({
+    page: 'tools',
+    title: 'Free developer tools — JSON formatter, remove extra spaces, regex tester and more | SaralPad',
+    desc: 'Free online tools for students and developers: JSON formatter, remove extra spaces, text compare, regex tester, Base64 and URL encoder, colour contrast checker, timestamp converter, hash generator and JWT decoder. Everything runs in your browser.',
+    path: '/tools/',
+    ld: [crumbs(['Developer tools', '/tools/'])],
+    main: `    <h1>Developer tools</h1>
+    <p class="lead">Small tools you need every day while coding. They run in your browser, so what you paste is not sent anywhere.</p>
+    <div class="tool-grid">
+${TOOLS.map(([, slug, t, d]) => `      <a class="card" href="/tools/${slug}/"><strong>${t.split(' — ')[0]}</strong><span>${d.split('. ')[0]}.</span></a>`).join('\n')}
     </div>`,
-    scripts: '<script src="/tools.js"></script>',
+    scripts: '<script src="/tools.js"></script>', // sends old /tools/#json links to the tool's own page
+  }),
+  'compare/index.html': contentPage({
+    page: 'compare', editor: true, wide: true,
+    title: 'Compare two HTML codes and their outputs side by side | SaralPad',
+    desc: 'Paste two versions of HTML and see both outputs next to each other, with the changed lines highlighted. Pick the better one and open it in the editor. Free, no sign-up.',
+    path: '/compare/',
+    ld: [crumbs(['Compare HTML', '/compare/']), { '@type': 'WebApplication', name: 'SaralPad HTML compare', url: `${SITE}/compare/`, applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }],
+    main: `    <h1>Compare two HTML codes</h1>
+    <p class="lead">Paste two versions of a page. Both outputs show side by side, the changed lines are highlighted, and you can open the one you like in the editor.</p>
+    <div class="cmp-bar">
+      <div class="seg" role="group" aria-label="What to show" id="cmp-view">
+        <button class="is-on" data-view="both" type="button">Code and output</button>
+        <button data-view="out" type="button">Outputs only</button>
+        <button data-view="diff" type="button">Changed lines</button>
+      </div>
+      <div class="seg" role="group" aria-label="Preview size" id="cmp-size">
+        <button class="is-on" data-w="" type="button">Full</button>
+        <button data-w="768" type="button">Tablet</button>
+        <button data-w="375" type="button">Phone</button>
+      </div>
+      <span class="grow"></span>
+      <button class="btn small" type="button" id="cmp-mine" title="Put the HTML and CSS from the editor into A">Load my editor code into A</button>
+      <button class="btn small" type="button" id="cmp-swap">⇄ Swap A and B</button>
+      <button class="btn small" type="button" id="cmp-clear">Clear both</button>
+    </div>
+    <p class="status" id="cmp-status" role="status"></p>
+    <div class="cmp" id="cmp" data-view="both">
+${['a', 'b'].map((x) => `      <section class="cmp-side" aria-label="Code ${x.toUpperCase()}">
+        <div class="cmp-head"><b class="cmp-tag">${x.toUpperCase()}</b><span class="cmp-stat" id="stat-${x}"></span><span class="grow"></span><button class="btn small primary" type="button" data-use="${x}">Open ${x.toUpperCase()} in the editor</button></div>
+        <div class="cmp-ed" id="ed-${x}"></div>
+        <div class="cmp-out"><iframe id="out-${x}" title="Output of ${x.toUpperCase()}" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
+      </section>`).join('\n')}
+    </div>
+    <div class="answer diff cmp-diff" id="cmp-diff" hidden></div>
+    <h2>How it works</h2>
+    <ol>
+      <li>Paste the first version in <strong>A</strong> and the second in <strong>B</strong>. A full page with <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code> works too.</li>
+      <li>Both outputs update as you type. Lines that differ are coloured: red in A, green in B.</li>
+      <li>Choose <strong>Changed lines</strong> to read only the differences, or <strong>Outputs only</strong> to compare the pages large.</li>
+      <li>Press <strong>Open A in the editor</strong> or <strong>Open B in the editor</strong> to keep working on the one you picked. It opens as a new project, so your current code is safe.</li>
+    </ol>`,
+    scripts: `<script src="${CM}/codemirror.min.js"></script>
+<script src="${CM}/mode/xml/xml.min.js"></script>
+<script src="${CM}/mode/javascript/javascript.min.js"></script>
+<script src="${CM}/mode/css/css.min.js"></script>
+<script src="${CM}/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="${CM}/addon/edit/closetag.min.js"></script>
+<script src="${CM}/addon/hint/show-hint.min.js"></script>
+<script src="${CM}/addon/hint/xml-hint.min.js"></script>
+<script src="${CM}/addon/hint/html-hint.min.js"></script>
+<script src="${CM}/addon/hint/css-hint.min.js"></script>
+<script src="/compare.js"></script>`,
   }),
   'history/index.html': contentPage({
+    page: 'history',
     title: 'My code — your saved and recent programs | SaralPad',
     desc: 'Find every program you ran or saved on SaralPad. Search your code history and open any program again.',
     path: '/history/',
@@ -262,32 +366,94 @@ const pages = {
       <input class="field" type="search" id="hist-search" placeholder="Search your code" aria-label="Search your code">
       <select class="field" id="hist-lang" aria-label="Language"><option value="">All languages</option></select>
     </div>
+    <div class="keep">
+      <label for="keep-days">Delete code older than</label>
+      <select class="field" id="keep-days">
+        <option value="0">Never: keep everything</option>
+        <option value="7">7 days</option>
+        <option value="30">30 days</option>
+        <option value="90">3 months</option>
+        <option value="180">6 months</option>
+        <option value="365">1 year</option>
+      </select>
+      <button class="btn small danger" type="button" id="hist-clear">Delete all</button>
+    </div>
     <p class="dlg-note" id="hist-note"></p>
     <div id="hist-list"></div>`,
     scripts: '<script src="/history.js"></script>',
   }),
   'blog/index.html': contentPage({
+    page: 'blog',
     title: 'SaralPad blog — coding posts by students and developers',
     desc: 'Read coding tips, small tutorials and notes written by students and developers on SaralPad, or sign in and write your own post.',
     path: '/blog/',
+    extra: BLOG_ON ? '' : '<meta name="robots" content="noindex">\n',
     main: `    <div id="blog"><p class="dlg-note">Loading…</p></div>`,
     scripts: `<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script src="/blog.js"></script>`,
   }),
 };
+TOOLS.forEach(([id, slug, title, desc]) => {
+  const name = title.split(' — ')[0];
+  pages[`tools/${slug}/index.html`] = contentPage({
+    page: 'tools',
+    title: `${title} | SaralPad`,
+    desc,
+    path: `/tools/${slug}/`,
+    ld: [
+      crumbs(['Developer tools', '/tools/'], [name, `/tools/${slug}/`]),
+      { '@type': 'WebApplication', name: `${name} — SaralPad`, url: `${SITE}/tools/${slug}/`, applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', description: desc, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+    ],
+    main: `    <p class="crumbs"><a href="/tools/">Developer tools</a> › ${name}</p>
+    <h1>${name}</h1>
+    <p class="lead">${desc}</p>
+${toolsLayout.replace('<section class="tool-panel" id="tool-panel">', `<section class="tool-panel" id="tool-panel" data-tool="${id}">`)}`,
+    scripts: '<script src="/tools.js"></script>',
+  });
+});
 LANGS.forEach((l) => { pages[`${l.id}/index.html`] = langPage(l); });
 
-for (const [file, html] of Object.entries(pages)) {
-  mkdirSync(new URL(file.split('/')[0] + '/', import.meta.url), { recursive: true });
-  writeFileSync(new URL(file, import.meta.url), html);
-  console.log('wrote', file);
+for (const [f, html] of Object.entries(pages)) {
+  mkdirSync(file(f.slice(0, f.lastIndexOf('/') + 1)), { recursive: true });
+  writeFileSync(file(f), html);
+  console.log('wrote', f);
 }
 
-const urls = ['/', ...LANGS.map((l) => `/${l.id}/`), '/tools/', '/about.html', '/privacy.html'];
-writeFileSync(new URL('sitemap.xml', import.meta.url), `<?xml version="1.0" encoding="UTF-8"?>
+/* ── the hand-written pages: point their canonical and social links at SITE ── */
+const OLD = /<link rel="canonical" href="(https:\/\/[^/"]+)/.exec(readFileSync(file('index.html'), 'utf8'))[1];
+if (OLD !== SITE) {
+  for (const f of ['index.html', 'about.html', 'privacy.html']) {
+    writeFileSync(file(f), readFileSync(file(f), 'utf8').replaceAll(OLD, SITE));
+    console.log('moved', f, 'from', OLD, 'to', SITE);
+  }
+}
+
+/* ── sitemap, robots.txt and the app manifest ── */
+const urls = ['/', ...LANGS.map((l) => `/${l.id}/`), '/tools/', ...TOOLS.map((t) => `/tools/${t[1]}/`), '/compare/', ...(BLOG_ON ? ['/blog/'] : []), '/about.html', '/privacy.html'];
+writeFileSync(file('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `<url><loc>${SITE}${u}</loc>${u === '/' ? '<priority>1.0</priority>' : ''}</url>`).join('\n')}
+${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod>${u === '/' ? '<priority>1.0</priority>' : ''}</url>`).join('\n')}
 </urlset>
 `);
-console.log('wrote sitemap.xml');
+writeFileSync(file('robots.txt'), `User-agent: *
+Allow: /
+
+Sitemap: ${SITE}/sitemap.xml
+`);
+writeFileSync(file('manifest.webmanifest'), JSON.stringify({
+  name: 'SaralPad — online code editor and compiler',
+  short_name: 'SaralPad',
+  description: 'Write and run HTML, CSS, JavaScript, Python, Java, Dart, C and C++ in your browser.',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: '#0f1117',
+  theme_color: '#0f1117',
+  icons: [
+    { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' },
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+  ],
+}, null, 2) + '\n');
+console.log('wrote sitemap.xml, robots.txt, manifest.webmanifest for', SITE);

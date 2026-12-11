@@ -70,6 +70,7 @@
       },
     }) : plainEditor(host);
     eds[k].on('change', onChange);
+    if (window.Saral) window.Saral.hints(eds[k], k);
   }
 
   const getCode = () => ({ html: eds.html.getValue(), css: eds.css.getValue(), js: eds.js.getValue() });
@@ -80,6 +81,22 @@
     loading = false;
     save(); run();
   }
+
+  /* Pasted HTML should show as written. If the CSS and JS tabs still hold a template nobody has
+     touched (for example the Starter, which centres everything with a grid), clear them. */
+  const templateLeftover = () => {
+    const c = eds.css.getValue(), j = eds.js.getValue();
+    return !!(c.trim() || j.trim()) && TEMPLATES.some((t) => t.css === c && t.js === j);
+  };
+  if (window.CodeMirror) eds.html.on('change', (cm, ch) => {
+    if (loading || (ch.origin !== 'paste' && ch.origin !== 'drop')) return;
+    const pasted = ch.text.join('\n').trim(), html = cm.getValue().trim();
+    if (pasted.length < 20 || pasted.length < html.length * 0.8 || !templateLeftover()) return;
+    const prev = { css: eds.css.getValue(), js: eds.js.getValue() };
+    const put = (c) => { loading = true; eds.css.setValue(c.css); eds.js.setValue(c.js); loading = false; save(); run(); };
+    put({ css: '', js: '' });
+    toast('Removed the starter CSS and JS so your HTML shows as written', 'Undo', () => put(prev));
+  });
 
   function showTab(k) {
     activeTab = k;
@@ -92,8 +109,11 @@
   /* ───────── save ───────── */
   const savedEl = $('#saved');
   let saveTimer, runTimer;
+  const saveHooks = [], runHooks = [];
   function save() {
-    savedEl.textContent = store.set('saral.code', getCode()) ? 'Saved in this browser' : 'Could not save (storage is off)';
+    const code = getCode();
+    savedEl.textContent = store.set('saral.code', code) ? 'Saved in this browser' : 'Could not save (storage is off)';
+    saveHooks.forEach((fn) => fn(code));
   }
   function onChange() {
     if (loading) return;
@@ -117,6 +137,11 @@
     'addEventListener("unhandledrejection",function(e){send("error","Unhandled promise rejection: "+fmt(e.reason))});' +
     'addEventListener("message",function(e){if(e.source!==parent||!e.data||typeof e.data.__saralEval!=="string")return;' +
     'try{send("result",fmt((0,eval)(e.data.__saralEval)))}catch(err){send("error",String(err))}});' +
+    'addEventListener("load",function(){setTimeout(function(){var u=[];try{[].forEach.call(document.styleSheets,function(sh){var rs;' +
+    'try{rs=sh.ownerNode&&sh.ownerNode.tagName==="STYLE"?sh.cssRules:null}catch(e){}[].forEach.call(rs||[],function(r){if(r.type!==1)return;' +
+    'r.selectorText.split(",").forEach(function(s){s=s.trim();var b=s.replace(/::?[a-z-]+(\\([^)]*\\))?/gi,"").trim();' +
+    'if(!b||/^(html|body|\\*)$/i.test(b))return;try{if(!document.querySelector(b))u.push(s)}catch(e){}})})})}catch(e){}' +
+    'send("unused",JSON.stringify(u.slice(0,60)))},400)});' +
     '})();';
 
   function buildDoc(withHook) {
@@ -147,6 +172,8 @@
     if (frameWidth) next.style.width = frameWidth + 'px';
     if (frame) frame.replaceWith(next); else stage.append(next);
     frame = next;
+    unused = null;
+    runHooks.forEach((fn) => fn());
   }
 
   $$('.seg button').forEach((b) => b.addEventListener('click', () => {
@@ -173,14 +200,17 @@
     row.textContent = text;
     logs.append(row);
     logs.scrollTop = logs.scrollHeight;
-    if (type === 'error') { conCount.textContent = ++errCount; conCount.hidden = false; errList.push(text.slice(0, 500)); $('#con-fix').hidden = !AI_ON; }
+    if (type === 'error') { conCount.textContent = ++errCount; conCount.hidden = false; errList.push(text.slice(0, 500)); $('#con-fix').hidden = !AI_ON; runHooks.forEach((fn) => fn()); }
   }
+  let unused = null; // CSS selectors that matched nothing in the last run
   addEventListener('message', (e) => {
     if (!frame || e.source !== frame.contentWindow || !e.data || e.data.__saral !== 1) return;
+    if (e.data.type === 'unused') { try { unused = JSON.parse(e.data.text); } catch { unused = []; } runHooks.forEach((fn) => fn()); return; }
     addLog(String(e.data.type), String(e.data.text));
   });
   $('#con-clear').addEventListener('click', clearLogs);
   $('#con-toggle').addEventListener('click', (e) => {
+    if (!$('#checks').hidden) return; // insights.js switches back to the console tab
     const closed = $('#console').classList.toggle('closed');
     e.currentTarget.setAttribute('aria-expanded', String(!closed));
   });
@@ -266,7 +296,7 @@
     const n = document.createElement('strong'); n.textContent = t.name;
     const d = document.createElement('span'); d.textContent = t.note;
     b.append(n, d);
-    b.onclick = () => { $('#dlg-templates').close(); applyCode(t, 'template', t.name + ' template loaded'); showTab(t.html ? 'html' : 'css'); };
+    b.onclick = () => { $('#dlg-templates').close(); applyCode(t, 'template', t.name + ' template loaded'); showTab(t.html ? 'html' : 'css'); window.Saral.track('template', { name: t.name }); };
     tplList.append(b);
   });
   $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
@@ -338,6 +368,15 @@
       toast('Fix the syntax error first: ' + String(err.message || err).split('\n')[0].slice(0, 80));
     }
   }
+
+  /* ───────── remove extra spaces from the open tab ───────── */
+  function cleanTab(k) {
+    k = k || activeTab;
+    const before = eds[k].getValue(), after = window.Saral.cleanSpaces(before, { code: k });
+    if (after === before) { toast('No extra spaces in the ' + k.toUpperCase() + ' tab'); return; }
+    applyCode({ ...getCode(), [k]: after }, 'clean spaces', 'Removed ' + (before.length - after.length) + ' extra spaces from ' + k.toUpperCase());
+  }
+  $('#refresh').addEventListener('click', () => { run(); toast('Preview refreshed'); });
 
   /* ───────── layout: split, mobile view, theme ───────── */
   const work = $('#work');
@@ -570,6 +609,7 @@
     readData();
     if (!parsed) { if (!dataInfo.textContent) { dataInfo.className = 'status bad'; dataInfo.textContent = 'Paste some data first, or press "Use sample data".'; } dataIn.focus(); return; }
     const kind = $('#data-kind input:checked').value;
+    window.Saral.track('data_to_code', { name: kind });
     const code = GENERATORS[kind](parsed, JSON.stringify(parsed.rows, null, 2));
     $('#dlg-data').close();
     applyCode(code, 'Data → Code', 'Page created from ' + parsed.rows.length + ' rows. The data is in the JS tab.');
@@ -585,6 +625,9 @@
     menu.hidden = !menu.hidden;
     more.setAttribute('aria-expanded', String(!menu.hidden));
   });
+
+  const paintHints = () => { const b = $('[data-act="hints"] span'); if (b) b.textContent = window.Saral.hintsOn() ? 'On' : 'Off'; };
+  paintHints();
 
   function setFont(step) {
     const size = Math.min(22, Math.max(11, store.get('saral.font', 14) + step));
@@ -605,6 +648,10 @@
     theme: toggleTheme,
     shortcuts: () => $('#dlg-keys').showModal(),
     reset: () => { applyCode(TEMPLATES[0], 'start over', 'Started over with the starter code'); showTab('html'); },
+    blank: () => { applyCode(TEMPLATES[TEMPLATES.length - 1], 'clear', 'All three tabs cleared'); showTab('html'); },
+    clean: () => cleanTab(),
+    hints: () => { const on = !window.Saral.hintsOn(); store.set('saral.hints', on); paintHints(); toast('Suggestions while typing ' + (on ? 'on' : 'off')); },
+    search: () => window.Saral.search.open(),
     'font-': () => setFont(-1),
     'font+': () => setFont(1),
   };
@@ -620,7 +667,8 @@
   if (new URLSearchParams(location.search).has('adpreview')) document.body.classList.add('adpreview');
   $('#year').textContent = new Date().getFullYear();
 
-  (async () => {
+  let startedFrom = '';
+  const started = (async () => {
     let shared = null;
     try { shared = await decodeShare(location.hash); } catch { toast('That share link is broken or cut short.'); }
     const fromHistory = /^#h=(.+)$/.exec(location.hash);
@@ -629,13 +677,23 @@
       if (store.get('saral.code', null)) snapshot('before opening saved code');
       setCode(item.code);
       history.replaceState(null, '', location.pathname);
+      startedFrom = 'history';
     } else if (shared) {
       if (store.get('saral.code', null)) snapshot('before opening a shared link');
       setCode(shared);
+      startedFrom = 'shared';
       toast('Opened shared code');
     } else {
       setCode(store.get('saral.code', null) || TEMPLATES[0]);
     }
     showSize();
   })();
+
+  /* ───────── for projects.js and insights.js ───────── */
+  window.Saral.editor = {
+    KEYS, TEMPLATES, eds, actions: ACTIONS, getCode, setCode, applyCode, snapshot, toast, showTab, run, save, buildDoc, cleanTab,
+    active: () => activeTab, errors: () => errList.slice(), unused: () => unused,
+    onSave: (fn) => saveHooks.push(fn), onRun: (fn) => runHooks.push(fn),
+    started: started.then(() => startedFrom), setSaved: (t) => { savedEl.textContent = t; },
+  };
 })();

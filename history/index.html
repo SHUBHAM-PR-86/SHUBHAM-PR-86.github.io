@@ -5,14 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My code — your saved and recent programs | SaralPad</title>
 <meta name="description" content="Find every program you ran or saved on SaralPad. Search your code history and open any program again.">
-<link rel="canonical" href="https://shubham-pr-86.github.io/history/">
+<link rel="canonical" href="https://saralpad.revastechnologies.com/history/">
 <meta name="theme-color" content="#0f1117">
 <meta property="og:type" content="website">
 <meta property="og:title" content="My code — your saved and recent programs | SaralPad">
 <meta property="og:description" content="Find every program you ran or saved on SaralPad. Search your code history and open any program again.">
-<meta property="og:url" content="https://shubham-pr-86.github.io/history/">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://saralpad.revastechnologies.com/history/">
+<meta property="og:site_name" content="SaralPad">
+<meta property="og:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="My code — your saved and recent programs | SaralPad">
+<meta name="twitter:description" content="Find every program you ran or saved on SaralPad. Search your code history and open any program again.">
+<meta name="twitter:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -21,7 +31,7 @@
 <script src="/config.js"></script>
 <script src="/site.js"></script>
 </head>
-<body>
+<body data-page="history">
 
 <header class="bar">
   <a class="brand" href="/" aria-label="SaralPad home">
@@ -29,20 +39,11 @@
       <span>Saral<b>Pad</b></span>
     </a>
   <span class="grow"></span>
-  <nav class="actions"><a class="btn primary" href="/">Open the editor</a><button class="btn account" id="account" hidden>Sign in</button></nav>
+  <nav class="actions"><button class="btn search-btn" data-search title="Search tools, pages, actions and your code (Ctrl+K)">⌕ <span class="hide-sm">Search</span> <kbd class="hide-sm">Ctrl K</kbd></button><a class="btn primary" href="/">Open the editor</a><button class="btn account" id="account" hidden>Sign in</button></nav>
 </header>
 
-<!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
-  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><script>
-  (function () {
-    var small = window.innerWidth < 760;
-    window.atOptions = {
-      'key': small ? '798c80c7dca8af7edd267602e14370cd' : '74b3e4d4bf86093d96c56a1e3510aa03',
-      'format': 'iframe', 'height': small ? 50 : 90, 'width': small ? 320 : 728, 'params': {}
-    };
-    document.write('<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + window.atOptions.key + '"></scr' + 'ipt>');
-  })();
-  </script></div>
+<!-- ═══ AD SLOT 1: top banners (config.js: ads.slots.top and top2) ═══ -->
+  <div class="ad-row" id="ad-top"><div class="ad-slot" data-ad="top" data-label="Ad · top 728×90"></div><div class="ad-slot" data-ad="top2" data-label="Ad · top, wide screens"></div></div>
 
 <div class="shell">
   <nav class="rail" aria-label="SaralPad sections">
@@ -54,6 +55,7 @@
     <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
     <i></i>
     <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/compare/" title="Compare two HTML codes and their outputs"><b>⇆</b><span>Compare</span></a>
     <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
     <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
   </nav>
@@ -64,14 +66,23 @@
       <input class="field" type="search" id="hist-search" placeholder="Search your code" aria-label="Search your code">
       <select class="field" id="hist-lang" aria-label="Language"><option value="">All languages</option></select>
     </div>
+    <div class="keep">
+      <label for="keep-days">Delete code older than</label>
+      <select class="field" id="keep-days">
+        <option value="0">Never: keep everything</option>
+        <option value="7">7 days</option>
+        <option value="30">30 days</option>
+        <option value="90">3 months</option>
+        <option value="180">6 months</option>
+        <option value="365">1 year</option>
+      </select>
+      <button class="btn small danger" type="button" id="hist-clear">Delete all</button>
+    </div>
     <p class="dlg-note" id="hist-note"></p>
     <div id="hist-list"></div>
 
-  <!-- ═══ AD SLOT 3: Adsterra banner 300x250 ═══ -->
-  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><script>
-    atOptions = { 'key': '52626060ad46f154a46f61d669ed31ed', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
-  </script>
-  <script data-cfasync="false" src="https://bauval.org/22/52626060ad46f154a46f61d669ed31ed"></script></div>
+  <!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads.slots.content) ═══ -->
+  <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>
 
   <footer class="foot">
     <span>© <span id="year">2026</span> SaralPad</span>
@@ -79,9 +90,12 @@
     <a href="/privacy.html">Privacy policy</a>
   </footer>
   </main>
-  <!-- ═══ AD SLOT 4 (side, 160x600, wide screens only): replace this comment with your ad code ═══ -->
-    <aside class="ad-slot" id="ad-side" data-label="Ad slot 4 · side 160×600"><!-- paste ad code here --></aside>
+  <!-- ═══ AD SLOT 4: side 160x600, wide screens only (config.js: ads.slots.side) ═══ -->
+    <aside class="ad-slot" id="ad-side" data-ad="side" data-label="Ad · side 160×600"></aside>
 </div>
+
+<!-- ═══ AD SLOT 2: bottom banner fixed to the screen, with a close button (config.js: ads.slots.bottom) ═══ -->
+<div class="ad-sticky" id="ad-sticky" hidden><div class="ad-slot" data-ad="bottom" data-label="Ad · sticky bottom 728×90"></div><button class="ad-close" type="button" aria-label="Close ad">✕</button></div>
 
 <div class="toast" id="toast" role="status"></div>
 <script src="/history.js"></script>

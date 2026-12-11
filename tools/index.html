@@ -3,24 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free developer tools — JSON formatter, regex tester, Base64 and more | SaralPad</title>
-<meta name="description" content="Free online tools for students and developers: JSON formatter, regex tester, Base64 and URL encoder, colour contrast checker, timestamp converter, hash generator, JWT decoder and text compare. Everything runs in your browser.">
-<link rel="canonical" href="https://shubham-pr-86.github.io/tools/">
+<title>Free developer tools — JSON formatter, remove extra spaces, regex tester and more | SaralPad</title>
+<meta name="description" content="Free online tools for students and developers: JSON formatter, remove extra spaces, text compare, regex tester, Base64 and URL encoder, colour contrast checker, timestamp converter, hash generator and JWT decoder. Everything runs in your browser.">
+<link rel="canonical" href="https://saralpad.revastechnologies.com/tools/">
 <meta name="theme-color" content="#0f1117">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Free developer tools — JSON formatter, regex tester, Base64 and more | SaralPad">
-<meta property="og:description" content="Free online tools for students and developers: JSON formatter, regex tester, Base64 and URL encoder, colour contrast checker, timestamp converter, hash generator, JWT decoder and text compare. Everything runs in your browser.">
-<meta property="og:url" content="https://shubham-pr-86.github.io/tools/">
-<meta name="twitter:card" content="summary">
+<meta property="og:title" content="Free developer tools — JSON formatter, remove extra spaces, regex tester and more | SaralPad">
+<meta property="og:description" content="Free online tools for students and developers: JSON formatter, remove extra spaces, text compare, regex tester, Base64 and URL encoder, colour contrast checker, timestamp converter, hash generator and JWT decoder. Everything runs in your browser.">
+<meta property="og:url" content="https://saralpad.revastechnologies.com/tools/">
+<meta property="og:site_name" content="SaralPad">
+<meta property="og:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free developer tools — JSON formatter, remove extra spaces, regex tester and more | SaralPad">
+<meta name="twitter:description" content="Free online tools for students and developers: JSON formatter, remove extra spaces, text compare, regex tester, Base64 and URL encoder, colour contrast checker, timestamp converter, hash generator and JWT decoder. Everything runs in your browser.">
+<meta name="twitter:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"SaralPad","item":"https://saralpad.revastechnologies.com/"},{"@type":"ListItem","position":2,"name":"Developer tools","item":"https://saralpad.revastechnologies.com/tools/"}]}</script>
 <script src="/config.js"></script>
 <script src="/site.js"></script>
 </head>
-<body>
+<body data-page="tools">
 
 <header class="bar">
   <a class="brand" href="/" aria-label="SaralPad home">
@@ -28,20 +39,11 @@
       <span>Saral<b>Pad</b></span>
     </a>
   <span class="grow"></span>
-  <nav class="actions"><a class="btn primary" href="/">Open the editor</a><button class="btn account" id="account" hidden>Sign in</button></nav>
+  <nav class="actions"><button class="btn search-btn" data-search title="Search tools, pages, actions and your code (Ctrl+K)">⌕ <span class="hide-sm">Search</span> <kbd class="hide-sm">Ctrl K</kbd></button><a class="btn primary" href="/">Open the editor</a><button class="btn account" id="account" hidden>Sign in</button></nav>
 </header>
 
-<!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
-  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><script>
-  (function () {
-    var small = window.innerWidth < 760;
-    window.atOptions = {
-      'key': small ? '798c80c7dca8af7edd267602e14370cd' : '74b3e4d4bf86093d96c56a1e3510aa03',
-      'format': 'iframe', 'height': small ? 50 : 90, 'width': small ? 320 : 728, 'params': {}
-    };
-    document.write('<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + window.atOptions.key + '"></scr' + 'ipt>');
-  })();
-  </script></div>
+<!-- ═══ AD SLOT 1: top banners (config.js: ads.slots.top and top2) ═══ -->
+  <div class="ad-row" id="ad-top"><div class="ad-slot" data-ad="top" data-label="Ad · top 728×90"></div><div class="ad-slot" data-ad="top2" data-label="Ad · top, wide screens"></div></div>
 
 <div class="shell">
   <nav class="rail" aria-label="SaralPad sections">
@@ -53,22 +55,31 @@
     <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
     <i></i>
     <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/compare/" title="Compare two HTML codes and their outputs"><b>⇆</b><span>Compare</span></a>
     <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
     <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
   </nav>
   <main class="content wide">
     <h1>Developer tools</h1>
     <p class="lead">Small tools you need every day while coding. They run in your browser, so what you paste is not sent anywhere.</p>
-    <div class="tools">
-      <nav class="tool-nav" id="tool-nav" aria-label="Tools"></nav>
-      <section class="tool-panel" id="tool-panel"></section>
+    <div class="tool-grid">
+      <a class="card" href="/tools/json-formatter/"><strong>JSON Formatter and Validator</strong><span>Free online JSON formatter and validator.</span></a>
+      <a class="card" href="/tools/remove-extra-spaces/"><strong>Remove Extra Spaces</strong><span>Remove extra spaces, tabs and blank lines from text or code in one click, and keep the normal single space between words.</span></a>
+      <a class="card" href="/tools/text-compare/"><strong>Text Compare</strong><span>Paste two versions of text or code and see which lines were added or removed, highlighted line by line.</span></a>
+      <a class="card" href="/tools/regex-tester/"><strong>Regex Tester</strong><span>Try a JavaScript regular expression on your own text and see every match and group highlighted as you type.</span></a>
+      <a class="card" href="/tools/base64/"><strong>Base64 Encode and Decode online</strong><span>Encode text to Base64 or decode Base64 back to text.</span></a>
+      <a class="card" href="/tools/url-encode/"><strong>URL Encode and Decode online</strong><span>Make text safe for a link with URL encoding, decode an encoded link, and see every query parameter of a URL listed.</span></a>
+      <a class="card" href="/tools/color-contrast/"><strong>Colour Converter and Contrast Checker</strong><span>Convert colours between HEX, RGB and HSL, and check whether text is readable on a background with the WCAG contrast ratio.</span></a>
+      <a class="card" href="/tools/timestamp/"><strong>Unix Timestamp Converter</strong><span>Turn a Unix timestamp in seconds or milliseconds into a readable date, or a date into a timestamp, in your time zone and UTC.</span></a>
+      <a class="card" href="/tools/hash-generator/"><strong>Hash Generator</strong><span>Get the SHA-256, SHA-1 and SHA-512 hash of any text instantly.</span></a>
+      <a class="card" href="/tools/uuid-password/"><strong>UUID and Strong Password Generator online</strong><span>Make random UUIDs (v4) and strong passwords of any length, with or without symbols.</span></a>
+      <a class="card" href="/tools/text-case/"><strong>Word and Character Counter, Case Converter</strong><span>Count words, characters and lines, and change text to UPPER, lower, Title Case, camelCase, PascalCase, snake_case or kebab-case.</span></a>
+      <a class="card" href="/tools/jwt-decoder/"><strong>JWT Decoder</strong><span>Decode a JSON Web Token to read its header and payload and see when it expires.</span></a>
+      <a class="card" href="/tools/px-rem/"><strong>px to rem Converter and Number Base Converter</strong><span>Convert px to rem for CSS with any root size, and numbers between decimal, binary, hex and octal.</span></a>
     </div>
 
-  <!-- ═══ AD SLOT 3: Adsterra banner 300x250 ═══ -->
-  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><script>
-    atOptions = { 'key': '52626060ad46f154a46f61d669ed31ed', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
-  </script>
-  <script data-cfasync="false" src="https://bauval.org/22/52626060ad46f154a46f61d669ed31ed"></script></div>
+  <!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads.slots.content) ═══ -->
+  <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>
 
   <footer class="foot">
     <span>© <span id="year">2026</span> SaralPad</span>
@@ -76,9 +87,12 @@
     <a href="/privacy.html">Privacy policy</a>
   </footer>
   </main>
-  <!-- ═══ AD SLOT 4 (side, 160x600, wide screens only): replace this comment with your ad code ═══ -->
-    <aside class="ad-slot" id="ad-side" data-label="Ad slot 4 · side 160×600"><!-- paste ad code here --></aside>
+  <!-- ═══ AD SLOT 4: side 160x600, wide screens only (config.js: ads.slots.side) ═══ -->
+    <aside class="ad-slot" id="ad-side" data-ad="side" data-label="Ad · side 160×600"></aside>
 </div>
+
+<!-- ═══ AD SLOT 2: bottom banner fixed to the screen, with a close button (config.js: ads.slots.bottom) ═══ -->
+<div class="ad-sticky" id="ad-sticky" hidden><div class="ad-slot" data-ad="bottom" data-label="Ad · sticky bottom 728×90"></div><button class="ad-close" type="button" aria-label="Close ad">✕</button></div>
 
 <div class="toast" id="toast" role="status"></div>
 <script src="/tools.js"></script>

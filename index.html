@@ -4,33 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SaralPad — Free Online HTML, CSS & JavaScript Compiler with Live Preview</title>
-<meta name="description" content="SaralPad is a free online HTML, CSS and JavaScript compiler. Write code, turn JSON or CSV data into a working page, see the live preview instantly, debug in the console, test on phone and tablet sizes, and share your code with one link. No sign-up.">
-<meta name="keywords" content="online html compiler, html css js editor, javascript playground, live preview, online code editor, html runner">
-<link rel="canonical" href="https://shubham-pr-86.github.io/">
+<meta name="description" content="SaralPad is a free online HTML, CSS and JavaScript compiler with live preview. Write code with suggestions as you type, keep projects and download them as a .zip, compare two codes side by side, check and shorten your code, and share it with one link. No sign-up.">
+<meta name="keywords" content="online html compiler, html css js editor, javascript playground, live preview, online code editor, html runner, html viewer, compare html, remove extra spaces">
+<link rel="canonical" href="https://saralpad.revastechnologies.com/">
 <meta name="theme-color" content="#0f1117">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SaralPad — Free Online HTML, CSS & JS Compiler">
 <meta property="og:description" content="Write HTML, CSS and JavaScript and see it run instantly. Console, device preview, snapshots and one-link sharing. Free, no sign-up.">
-<meta property="og:url" content="https://shubham-pr-86.github.io/">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://saralpad.revastechnologies.com/">
+<meta property="og:site_name" content="SaralPad">
+<meta property="og:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SaralPad — Free Online HTML, CSS &amp; JS Compiler">
+<meta name="twitter:description" content="Write HTML, CSS and JavaScript and see it run instantly. Free, no sign-up.">
+<meta name="twitter:image" content="https://saralpad.revastechnologies.com/og.png">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 <script src="site.js"></script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"SaralPad","url":"https://shubham-pr-86.github.io/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","description":"Free online HTML, CSS and JavaScript compiler with live preview, console, device preview and link sharing.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+{"@context":"https://schema.org","@type":"WebApplication","name":"SaralPad","url":"https://saralpad.revastechnologies.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","description":"Free online HTML, CSS and JavaScript compiler with live preview, console, device preview and link sharing.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is SaralPad free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The editor is free to use and is supported by advertising."}}, {"@type": "Question", "name": "Do I need to sign up?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your code is saved automatically in your own browser, so it is still there when you come back on the same device. Signing in is optional and keeps your projects and history in your account."}}, {"@type": "Question", "name": "Where is my code stored?", "acceptedAnswer": {"@type": "Answer", "text": "In your browser's local storage, and in your account only if you sign in. A share link contains the code inside the link itself."}}, {"@type": "Question", "name": "Can I download my project as files?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Download it as a .zip with index.html, css/style.css and js/script.js, or in Chrome and Edge save it straight into a folder on your computer and keep that folder up to date while you type."}}, {"@type": "Question", "name": "Can I compare two versions of my HTML?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open Compare from the side bar, paste both versions, and see both outputs side by side with the changed lines highlighted."}}, {"@type": "Question", "name": "Can I use external libraries?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add a <script src=\"…\"> or <link> tag in the HTML tab that points to any CDN."}}, {"@type": "Question", "name": "Which browsers are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Current versions of Chrome, Edge, Firefox, Safari and Opera, on desktop and mobile."}}]}
 </script>
 
 <!-- ═══ GOOGLE SEARCH CONSOLE: paste your verification <meta> tag on the next line ═══ -->
 
+<!-- ═══ BING WEBMASTER TOOLS (also feeds Yahoo and DuckDuckGo): paste your msvalidate.01 <meta> tag on the next line ═══ -->
+
 <!-- ═══ ADSENSE / AD NETWORK HEAD CODE: paste the <script> your ad network gives you on the next line ═══ -->
 
 </head>
-<body data-view="code">
+<body data-view="code" data-page="web">
 
 <div class="app">
   <header class="bar">
@@ -38,6 +55,7 @@
       <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><g fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round"><path d="M3 12q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/><path d="M3 22q3.250-6 6.500 0t6.500 0 6.500 0 6.500 0"/></g><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe3ff"/><stop offset="1" stop-color="#6c5cff"/></linearGradient></defs></svg>
       <span>Saral<b>Pad</b></span>
     </a>
+    <button class="proj-btn" id="proj-btn" data-act="projects" title="Your projects: open, rename, download as .zip or save to a folder"><span aria-hidden="true">▤</span> <span id="proj-name">Project</span> ▾</button>
     <span class="saved" id="saved" aria-live="polite"></span>
     <nav class="actions" aria-label="Editor actions">
       <button class="btn primary" data-act="run" title="Run (Ctrl+Enter)">▶ Run</button>
@@ -46,6 +64,7 @@
       <button class="btn hide-sm" data-act="data" title="Paste JSON or CSV and get a working page">Data → Code</button>
       <button class="btn hide-sm" data-act="templates">Templates</button>
       <button class="btn hide-sm" data-act="share" title="Copy a link to your code">Share</button>
+      <button class="btn search-btn" data-search title="Search tools, pages, actions and your code (Ctrl+K)">⌕ <span class="hide-sm">Search</span> <kbd class="hide-sm">Ctrl K</kbd></button>
       <button class="btn" id="more" aria-haspopup="true" aria-expanded="false">More ▾</button>
       <button class="btn account" id="account" hidden>Sign in</button>
     </nav>
@@ -53,28 +72,25 @@
       <button class="only-sm" data-act="data">Data → Code</button>
       <button class="only-sm" data-act="templates">Templates</button>
       <button class="only-sm" data-act="share">Share link</button>
+      <button data-act="projects">Projects and folders</button>
       <button data-act="format">Format code <kbd>Ctrl+Shift+F</kbd></button>
+      <button data-act="clean">Remove extra spaces</button>
       <button data-act="snaps">Snapshots <kbd>Ctrl+S</kbd></button>
       <a href="/history/">My code history</a>
-      <button data-act="download">Download .html</button>
+      <a href="/compare/">Compare two codes</a>
+      <button data-act="zip">Download project .zip</button>
+      <button data-act="download">Download one .html file</button>
+      <button data-act="hints">Suggestions while typing <span>On</span></button>
       <div class="menu-row"><span>Text size</span><button data-act="font-" aria-label="Smaller text">A−</button><button data-act="font+" aria-label="Bigger text">A+</button></div>
       <button data-act="theme">Light / dark theme</button>
       <button data-act="shortcuts">Keyboard shortcuts</button>
+      <button data-act="blank">Clear all tabs</button>
       <button data-act="reset">Start over</button>
     </div>
   </header>
 
-  <!-- ═══ AD SLOT 1: Adsterra banner, 728x90 on desktop and 320x50 on phones ═══ -->
-  <div class="ad-slot" id="ad-top" data-label="Ad slot 1 · top banner 728×90"><script>
-  (function () {
-    var small = window.innerWidth < 760;
-    window.atOptions = {
-      'key': small ? '798c80c7dca8af7edd267602e14370cd' : '74b3e4d4bf86093d96c56a1e3510aa03',
-      'format': 'iframe', 'height': small ? 50 : 90, 'width': small ? 320 : 728, 'params': {}
-    };
-    document.write('<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + window.atOptions.key + '"></scr' + 'ipt>');
-  })();
-  </script></div>
+  <!-- ═══ AD SLOT 1: top banners. Units are set in config.js (ads.slots.top and top2) ═══ -->
+  <div class="ad-row" id="ad-top"><div class="ad-slot" data-ad="top" data-label="Ad · top 728×90"></div><div class="ad-slot" data-ad="top2" data-label="Ad · top, wide screens"></div></div>
 
   <div class="body">
   <nav class="rail" aria-label="SaralPad sections">
@@ -86,6 +102,7 @@
     <a href="/cpp/" title="Online C++ compiler"><b>C++</b><span>C++</span></a>
     <i></i>
     <a href="/tools/" title="Developer tools"><b>{ }</b><span>Tools</span></a>
+    <a href="/compare/" title="Compare two HTML codes and their outputs"><b>⇆</b><span>Compare</span></a>
     <a href="/history/" title="Code you ran or saved"><b>≡</b><span>My code</span></a>
     <a href="/blog/" title="Posts from the community" data-cloud hidden><b>✎</b><span>Blog</span></a>
   </nav>
@@ -103,6 +120,7 @@
         <div class="ed" id="ed-css"></div>
         <div class="ed" id="ed-js"></div>
       </div>
+      <div class="ed-stats" id="ed-stats" aria-live="off"></div>
     </section>
 
     <div class="gutter" id="gutter" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
@@ -117,18 +135,21 @@
         </div>
         <span class="size" id="size"></span>
         <span class="grow"></span>
+        <button class="tab" id="refresh" title="Run the code again in a fresh preview">⟳ Refresh</button>
         <button class="tab" id="newtab" title="Open output in a new tab">Open ↗</button>
       </div>
       <div class="stage" id="stage"></div>
       <div class="console" id="console">
         <div class="console-head">
-          <button class="tab" id="con-toggle" aria-expanded="true">Console <span class="badge" id="con-count" hidden>0</span></button>
+          <button class="tab is-on" id="con-toggle" aria-expanded="true">Console <span class="badge" id="con-count" hidden>0</span></button>
+          <button class="tab" id="chk-tab" title="File sizes and suggestions to make your code shorter and cleaner">Check <span class="badge soft" id="chk-count" hidden>0</span></button>
           <button class="tab fix" id="con-fix" data-act="aifix" hidden>✨ Fix with AI</button>
           <span class="grow"></span>
           <button class="tab" id="con-clear">Clear</button>
         </div>
         <div class="console-body">
           <div class="logs" id="logs" aria-live="polite"></div>
+          <div class="checks" id="checks" hidden></div>
           <form class="repl" id="repl" autocomplete="off">
             <span>›</span><input id="repl-in" aria-label="Run JavaScript in the preview" placeholder="Run JavaScript in the preview…" spellcheck="false">
           </form>
@@ -136,12 +157,12 @@
       </div>
     </section>
   </main>
-  <!-- ═══ AD SLOT 4 (side, 160x600, wide screens only): replace this comment with your ad code ═══ -->
-    <aside class="ad-slot" id="ad-side" data-label="Ad slot 4 · side 160×600"><!-- paste ad code here --></aside>
+  <!-- ═══ AD SLOT 4: side 160x600, wide screens only (config.js: ads.slots.side) ═══ -->
+    <aside class="ad-slot" id="ad-side" data-ad="side" data-label="Ad · side 160×600"></aside>
   </div>
 
-  <!-- ═══ AD SLOT 2 (bottom banner, 728x90 / 320x50): replace this comment with your ad code ═══ -->
-  <div class="ad-slot" id="ad-bottom" data-label="Ad slot 2 · bottom banner 728×90"><!-- paste ad code here --></div>
+  <!-- ═══ AD SLOT 2: bottom banner, always on screen (config.js: ads.slots.bottom) ═══ -->
+  <div class="ad-slot" id="ad-bottom" data-ad="bottom" data-label="Ad · bottom 728×90"></div>
 </div>
 
 <article class="content">
@@ -150,21 +171,22 @@
 
   <div class="features">
     <div><h3>Data → Code</h3><p>Paste JSON or CSV and get a ready page: a searchable table, cards, a list or a bar chart.</p></div>
+    <div><h3>Suggestions as you type</h3><p>Tag names, CSS properties and JavaScript words pop up while you write. Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> to ask for them.</p></div>
+    <div><h3>Projects and folders</h3><p>Keep many projects, download one as a <code>.zip</code> with <code>css/</code> and <code>js/</code> folders, or open a folder or .zip from your computer.</p></div>
+    <div><h3>Check and shorten</h3><p>See the size of each file, and after every run get tips to make it shorter and cleaner, with one-click fixes.</p></div>
+    <div><h3>Compare two codes</h3><p><a href="/compare/">Compare</a> shows two HTML codes and their outputs side by side, with changed lines highlighted.</p></div>
     <div><h3>Live preview</h3><p>The output updates as you type. Turn off Auto and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> when you want to run by hand.</p></div>
     <div><h3>Built-in console</h3><p>See <code>console.log</code> output and JavaScript errors under the preview, and run one-line commands against your page.</p></div>
     <div><h3>Phone and tablet sizes</h3><p>Check your layout at 375px and 768px with one click, without opening browser dev tools.</p></div>
     <div><h3>Share with one link</h3><p>Share packs your whole project into the link itself. Anyone who opens it gets your exact code. No upload, no server.</p></div>
     <div><h3>Snapshots</h3><p>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a version. Go back to any earlier snapshot when an experiment goes wrong.</p></div>
     <div><h3>Python, Java, Dart, C, C++</h3><p>Need another language? Run <a href="/python/">Python</a>, <a href="/java/">Java</a>, <a href="/dart/">Dart</a>, <a href="/c/">C</a> and <a href="/cpp/">C++</a> from the side bar.</p></div>
-    <div><h3>Developer tools</h3><p>A <a href="/tools/">JSON formatter, regex tester, Base64, colour contrast</a> and more, all in your browser.</p></div>
+    <div><h3>Developer tools</h3><p>A <a href="/tools/json-formatter/">JSON formatter</a>, <a href="/tools/remove-extra-spaces/">extra space remover</a>, <a href="/tools/regex-tester/">regex tester</a> and <a href="/tools/">more</a>, all in your browser.</p></div>
     <div><h3>Format and download</h3><p>Clean up messy code with Format, then download everything as a single <code>.html</code> file that works offline.</p></div>
   </div>
 
-  <!-- ═══ AD SLOT 3: Adsterra banner 300x250 ═══ -->
-  <div class="ad-slot" id="ad-content" data-label="Ad slot 3 · in-content 300×250"><script>
-    atOptions = { 'key': '52626060ad46f154a46f61d669ed31ed', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
-  </script>
-  <script data-cfasync="false" src="https://bauval.org/22/52626060ad46f154a46f61d669ed31ed"></script></div>
+  <!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads.slots.content) ═══ -->
+  <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>
 
   <h2>How to use it</h2>
   <ol>
@@ -176,15 +198,19 @@
 
   <h2>Questions</h2>
   <details><summary>Is SaralPad free?</summary><p>Yes. The editor is free to use and is supported by advertising.</p></details>
-  <details><summary>Do I need to sign up?</summary><p>No. Your code is saved automatically in your own browser, so it is still there when you come back on the same device.</p></details>
-  <details><summary>Where is my code stored?</summary><p>Only in your browser's local storage. SaralPad has no server that receives your code. A share link contains the code inside the link itself.</p></details>
-  <details><summary>Can I use external libraries?</summary><p>Yes. Add a <code>&lt;script src="…"&gt;</code> or <code>&lt;link&gt;</code> tag in the HTML tab that points to any CDN.</p></details>
+  <details><summary>Do I need to sign up?</summary><p>No. Your code is saved automatically in your own browser, so it is still there when you come back on the same device. Signing in is optional and keeps your projects and history in your account.</p></details>
+  <details><summary>Where is my code stored?</summary><p>In your browser's local storage, and in your account only if you sign in. A share link contains the code inside the link itself.</p></details>
+  <details><summary>Can I download my project as files?</summary><p>Yes. Download it as a .zip with index.html, css/style.css and js/script.js, or in Chrome and Edge save it straight into a folder on your computer and keep that folder up to date while you type.</p></details>
+  <details><summary>Can I compare two versions of my HTML?</summary><p>Yes. Open Compare from the side bar, paste both versions, and see both outputs side by side with the changed lines highlighted.</p></details>
+  <details><summary>Can I use external libraries?</summary><p>Yes. Add a &lt;script src="…"&gt; or &lt;link&gt; tag in the HTML tab that points to any CDN.</p></details>
   <details><summary>Which browsers are supported?</summary><p>Current versions of Chrome, Edge, Firefox, Safari and Opera, on desktop and mobile.</p></details>
 
   <footer class="foot">
     <span>© <span id="year">2026</span> SaralPad</span>
     <a href="about.html">About &amp; contact</a>
     <a href="privacy.html">Privacy policy</a>
+    <a href="/tools/">Developer tools</a>
+    <a href="/compare/">Compare HTML</a>
   </footer>
 </article>
 
@@ -239,6 +265,30 @@
   <div class="dlg-actions"><button class="btn primary" type="button" id="data-go">Create the code</button></div>
 </dialog>
 
+<dialog id="dlg-projects" class="dlg wide">
+  <form method="dialog" class="dlg-head"><h2>Projects</h2><button class="btn icon" aria-label="Close">✕</button></form>
+  <p class="dlg-note" id="proj-note">Each project keeps its own HTML, CSS and JavaScript.</p>
+  <form class="proj-new" id="proj-new">
+    <input class="field" id="proj-new-name" maxlength="60" placeholder="New project name" aria-label="New project name" required>
+    <select class="field" id="proj-new-from" aria-label="Start from"><option value="blank">Empty</option><option value="starter">Starter code</option><option value="copy">Copy of this project</option></select>
+    <button class="btn primary">Create</button>
+  </form>
+  <div class="dlg-actions">
+    <button class="btn small" type="button" id="proj-open-folder">Open a folder…</button>
+    <label class="btn small">Open files or a .zip…<input type="file" id="proj-files" accept=".html,.htm,.css,.js,.zip" multiple hidden></label>
+    <input type="file" id="proj-dir" webkitdirectory hidden>
+  </div>
+  <div class="proj-list" id="proj-list"></div>
+  <h3 class="proj-sub">This project</h3>
+  <div class="dlg-actions">
+    <button class="btn small" type="button" data-act="zip">Download as .zip</button>
+    <button class="btn small" type="button" id="proj-link">Save to a folder on this computer</button>
+    <button class="btn small" type="button" id="proj-unlink" hidden>Stop saving to the folder</button>
+  </div>
+  <p class="status" id="proj-folder" role="status"></p>
+  <p class="fine">The .zip holds <code>index.html</code>, <code>css/style.css</code> and <code>js/script.js</code>. “Save to a folder” works in Chrome and Edge on a computer: SaralPad writes those files into the folder you pick and keeps them up to date while you type.</p>
+</dialog>
+
 <dialog id="dlg-keys" class="dlg">
   <form method="dialog" class="dlg-head"><h2>Keyboard shortcuts</h2><button class="btn icon" aria-label="Close">✕</button></form>
   <dl class="keys">
@@ -246,6 +296,8 @@
     <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Save a snapshot</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></dt><dd>Format the open tab</dd>
     <dt><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></dt><dd>Indent / outdent</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Search tools, pages, actions and your code</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>Space</kbd></dt><dd>Show suggestions</dd>
   </dl>
   <p class="fine">On a Mac use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>.</p>
 </dialog>
@@ -261,6 +313,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/xml-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/html-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/css-hint.min.js"></script>
 <script src="app.js"></script>
+<script src="projects.js"></script>
+<script src="insights.js"></script>
 </body>
 </html>

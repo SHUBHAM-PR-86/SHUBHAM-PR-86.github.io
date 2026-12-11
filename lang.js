@@ -61,6 +61,7 @@
       extraKeys: { Tab: (c) => (c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection(' '.repeat(c.getOption('indentUnit')), 'end')), 'Shift-Tab': 'indentLess' },
     });
     ed = { getValue: () => cm.getValue(), setValue: (v) => cm.setValue(v), refresh: () => cm.refresh(), focus: () => cm.focus(), onChange: (fn) => cm.on('change', fn) };
+    window.Saral.hints(cm, LANG);
   } else { // the editor library did not load: fall back to a plain text box
     const ta = document.createElement('textarea');
     ta.className = 'plain'; ta.spellcheck = false;
@@ -76,8 +77,12 @@
     loading = false;
     save();
   }
+  const charsEl = $('#chars');
   function save() {
-    savedEl.textContent = store.set(SKEY, { code: ed.getValue(), stdin: stdinEl.value }) ? 'Saved in this browser' : '';
+    const code = ed.getValue();
+    savedEl.textContent = store.set(SKEY, { code, stdin: stdinEl.value }) ? 'Saved in this browser' : '';
+    charsEl.textContent = code.length.toLocaleString() + ' chars · ' + code.split('\n').length + ' lines';
+    charsEl.title = code.length + ' characters, ' + code.replace(/\s/g, '').length + ' without spaces';
   }
   const changed = () => { if (loading) return; savedEl.textContent = '…'; clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
   ed.onChange(changed);
@@ -204,15 +209,23 @@
   const menu = $('#menu'), more = $('#more');
   const closeMenu = () => { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); };
   more.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', String(!menu.hidden)); });
+  const paintHints = () => { const b = $('[data-act="hints"] span'); if (b) b.textContent = window.Saral.hintsOn() ? 'On' : 'Off'; };
+  paintHints();
+  function cleanCode() {
+    const before = ed.getValue(), after = window.Saral.cleanSpaces(before, { code: 'js' });
+    if (after === before) { toast('No extra spaces found'); return; }
+    applyCode(after, stdinEl.value, 'Removed ' + (before.length - after.length) + ' extra spaces');
+  }
   const ACTIONS = {
-    run, share, download, copyout: copyOut, theme: toggleTheme,
+    run, share, download, copyout: copyOut, theme: toggleTheme, clean: cleanCode,
+    hints: () => { const on = !window.Saral.hintsOn(); store.set('saral.hints', on); paintHints(); toast('Suggestions while typing ' + (on ? 'on' : 'off')); },
     'font-': () => setFont(-1), 'font+': () => setFont(1),
     reset: () => applyCode(firstExample[0], firstExample[1], 'Started over'),
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (b && ACTIONS[b.dataset.act]) {
-      if (!b.dataset.act.startsWith('font')) closeMenu();
+      if (!b.dataset.act.startsWith('font') && b.dataset.act !== 'hints') closeMenu();
       ACTIONS[b.dataset.act]();
     } else if (!e.target.closest('#menu')) closeMenu();
   });

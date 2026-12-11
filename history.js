@@ -43,6 +43,24 @@
   }
   search.addEventListener('input', paint);
   filter.addEventListener('change', paint);
+
+  /* auto-delete old code, and delete everything */
+  const keep = $('#keep-days');
+  keep.value = String(history.keepDays());
+  keep.addEventListener('change', () => {
+    const days = +keep.value;
+    const n = history.setKeepDays(days);
+    toast(days ? 'Code older than ' + keep.selectedOptions[0].textContent + ' is deleted automatically' + (n ? '. ' + n + ' old item' + (n > 1 ? 's' : '') + ' removed now.' : '.') : 'Your code is kept until you delete it');
+    S.track('history_keep', { name: String(days) });
+    paint();
+  });
+  $('#hist-clear').addEventListener('click', () => {
+    const all = history.list();
+    if (!all.length) { toast('Nothing to delete'); return; }
+    if (!confirm('Delete all ' + all.length + ' items from My code' + (S.user ? ' on every device' : '') + '? This cannot be undone.')) return;
+    all.forEach((x) => history.remove(x.id));
+    toast('Deleted everything');
+  });
   history.onChange(paint);
   S.ready.push(paint);
   paint();
