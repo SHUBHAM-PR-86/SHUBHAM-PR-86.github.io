@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /docs/
+Disallow: /tests/
+Disallow: /CLAUDE.md
 
 Sitemap: https://saralpad.revastechnologies.com/sitemap.xml

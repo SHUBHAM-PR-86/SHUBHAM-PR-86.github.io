@@ -160,8 +160,15 @@
       (withHook ? '' : '<title>Made with SaralPad</title>\n') + hook + style + '\n</head>\n<body>\n' + html + '\n' + script + '\n</body>\n</html>';
   }
 
-  const stage = $('#stage');
-  let frame = null, frameWidth = '';
+  /* ───────── preview: size, zoom, fullscreen (saved in saral.view) ───────── */
+  const stage = $('#stage'), sizeEl = $('#size'), outPane = $('.out-pane');
+  const view = Object.assign({ w: '', h: '', zoom: 1, layout: 'side', split: 50, con: 150 }, store.get('saral.view', null) || {});
+  const saveView = () => store.set('saral.view', view);
+  const box = document.createElement('div');
+  box.className = 'fbox';
+  box.innerHTML = '<i class="fh fh-r" data-h="r" title="Drag to change the width"></i><i class="fh fh-b" data-h="b" title="Drag to change the height"></i><i class="fh fh-c" data-h="rb" title="Drag to change the size"></i>';
+  stage.append(box);
+  let frame = null;
   function run() {
     clearTimeout(runTimer);
     clearLogs();
@@ -169,23 +176,93 @@
     next.title = 'Preview';
     next.setAttribute('sandbox', 'allow-scripts allow-modals allow-forms allow-popups');
     next.srcdoc = buildDoc(true);
-    if (frameWidth) next.style.width = frameWidth + 'px';
-    if (frame) frame.replaceWith(next); else stage.append(next);
+    if (frame) frame.replaceWith(next); else box.prepend(next);
     frame = next;
+    layoutFrame();
     unused = null;
     runHooks.forEach((fn) => fn());
   }
 
-  $$('.seg button').forEach((b) => b.addEventListener('click', () => {
-    $$('.seg button').forEach((x) => x.classList.toggle('is-on', x === b));
-    frameWidth = b.dataset.w;
-    stage.classList.toggle('framed', !!frameWidth);
-    if (frame) frame.style.width = frameWidth ? frameWidth + 'px' : '';
+  // logical size = the page's viewport; the box shows it scaled by the zoom
+  function frameSize() {
+    const framed = !!(view.w || view.h), pad = framed ? 28 : 0, z = view.zoom;
+    const W = view.w ? +view.w : Math.max(100, (stage.clientWidth - pad) / z);
+    const H = view.h ? +view.h : Math.max(100, (stage.clientHeight - pad) / z);
+    return { W: Math.round(W), H: Math.round(H), z, framed };
+  }
+  function layoutFrame() {
+    const { W, H, z, framed } = frameSize();
+    stage.classList.toggle('framed', framed);
+    box.style.width = W * z + 'px'; box.style.height = H * z + 'px';
+    if (frame) {
+      frame.style.width = W + 'px'; frame.style.height = H + 'px';
+      frame.style.transform = z === 1 ? '' : 'scale(' + z + ')';
+    }
     showSize();
+  }
+  function showSize() {
+    const { W, H, z } = frameSize();
+    sizeEl.textContent = W + ' × ' + H;
+    $('#zoom-val').textContent = Math.round(z * 100) + '%';
+    const cur = view.h || !['', '768', '375'].includes(String(view.w)) ? 'custom' : String(view.w);
+    $$('.seg.sizes button').forEach((b) => b.classList.toggle('is-on', b.dataset.w === cur));
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => layoutFrame()).observe(stage);
+
+  $$('.seg.sizes button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.w === 'custom') {
+      const { W, H } = frameSize();
+      view.w = Math.round(view.w ? +view.w : W * 0.8); view.h = Math.round(H * 0.8);
+      toast('Drag the edges of the preview to set any size');
+    } else { view.w = b.dataset.w; view.h = ''; }
+    saveView(); layoutFrame();
   }));
-  const sizeEl = $('#size');
-  function showSize() { if (frame) sizeEl.textContent = frame.clientWidth + ' × ' + frame.clientHeight; }
-  if (window.ResizeObserver) new ResizeObserver(showSize).observe(stage);
+  const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5];
+  const zoomBy = (d) => {
+    const i = ZOOMS.findIndex((x) => x >= view.zoom - 0.001);
+    view.zoom = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, (i < 0 ? 3 : i) + d))];
+    saveView(); layoutFrame();
+  };
+  $('#zoom-out').addEventListener('click', () => zoomBy(-1));
+  $('#zoom-in').addEventListener('click', () => zoomBy(1));
+  $('#zoom-val').addEventListener('click', () => { view.zoom = 1; saveView(); layoutFrame(); });
+
+  // drag the right / bottom edge of the framed preview
+  box.addEventListener('pointerdown', (e) => {
+    const h = e.target.dataset && e.target.dataset.h;
+    if (!h) return;
+    e.preventDefault();
+    const start = frameSize(), x0 = e.clientX, y0 = e.clientY;
+    document.body.classList.add('dragging');
+    const move = (ev) => {
+      // the box is centred, so the right edge moves half as far as the width grows
+      if (h.includes('r')) view.w = Math.round(Math.min(3000, Math.max(200, start.W + (2 * (ev.clientX - x0)) / start.z)));
+      if (h.includes('b')) view.h = Math.round(Math.min(4000, Math.max(150, start.H + (ev.clientY - y0) / start.z)));
+      layoutFrame();
+    };
+    const up = () => {
+      document.body.classList.remove('dragging');
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      saveView();
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+
+  // full screen: the real thing when the browser allows it, a fixed overlay when not
+  const fsBtn = $('#fullscreen');
+  const isFull = () => document.fullscreenElement === outPane || document.body.classList.contains('out-full');
+  const paintFull = () => { fsBtn.classList.toggle('is-on', isFull()); fsBtn.title = isFull() ? 'Leave full screen (Esc)' : 'Show the output full screen'; layoutFrame(); };
+  fsBtn.addEventListener('click', () => {
+    if (isFull()) {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.body.classList.remove('out-full');
+    } else if (outPane.requestFullscreen) {
+      outPane.requestFullscreen().catch(() => document.body.classList.add('out-full')).then(paintFull);
+      return;
+    } else document.body.classList.add('out-full');
+    paintFull();
+  });
+  document.addEventListener('fullscreenchange', paintFull);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('out-full')) { document.body.classList.remove('out-full'); paintFull(); } });
 
   /* ───────── console ───────── */
   const logs = $('#logs'), conCount = $('#con-count');
@@ -380,18 +457,51 @@
 
   /* ───────── layout: split, mobile view, theme ───────── */
   const work = $('#work');
+  const applyLayout = () => {
+    document.body.dataset.layout = view.layout;
+    document.documentElement.style.setProperty('--split', view.split + '%');
+    document.documentElement.style.setProperty('--con', view.con + 'px');
+    $('#gutter').setAttribute('aria-orientation', view.layout === 'stack' ? 'horizontal' : 'vertical');
+    const lb = $('#layout-btn');
+    lb.innerHTML = view.layout === 'stack' ? '⇆<span class="lbl"> Side</span>' : '⇅<span class="lbl"> Below</span>';
+    lb.title = view.layout === 'stack' ? 'Put the output next to the code' : 'Put the output below the code';
+  };
+  applyLayout();
+  $('#layout-btn').addEventListener('click', () => {
+    view.layout = view.layout === 'stack' ? 'side' : 'stack';
+    saveView(); applyLayout(); eds[activeTab].refresh(); layoutFrame();
+  });
   $('#gutter').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     document.body.classList.add('dragging');
+    const stack = view.layout === 'stack';
     const move = (ev) => {
       const r = work.getBoundingClientRect();
-      const pct = Math.min(80, Math.max(20, ((ev.clientX - r.left) / r.width) * 100));
-      document.documentElement.style.setProperty('--split', pct + '%');
+      const pct = stack ? ((ev.clientY - r.top) / r.height) * 100 : ((ev.clientX - r.left) / r.width) * 100;
+      view.split = Math.round(Math.min(85, Math.max(15, pct)) * 10) / 10;
+      document.documentElement.style.setProperty('--split', view.split + '%');
     };
     const up = () => {
       document.body.classList.remove('dragging');
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
-      eds[activeTab].refresh();
+      saveView(); eds[activeTab].refresh();
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+  $('#con-grip').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const con = $('#console');
+    if (con.classList.contains('closed')) $('#con-toggle').click();
+    document.body.classList.add('dragging', 'dragging-y');
+    const y0 = e.clientY, h0 = view.con;
+    const move = (ev) => {
+      view.con = Math.round(Math.min(outPane.clientHeight - 120, Math.max(60, h0 - (ev.clientY - y0))));
+      document.documentElement.style.setProperty('--con', view.con + 'px');
+    };
+    const up = () => {
+      document.body.classList.remove('dragging', 'dragging-y');
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      saveView();
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   });
@@ -686,7 +796,7 @@
     } else {
       setCode(store.get('saral.code', null) || TEMPLATES[0]);
     }
-    showSize();
+    layoutFrame();
   })();
 
   /* ───────── for projects.js and insights.js ───────── */

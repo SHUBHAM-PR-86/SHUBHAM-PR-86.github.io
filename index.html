@@ -128,18 +128,27 @@
     <section class="pane out-pane" aria-label="Output">
       <div class="tabs">
         <button class="tab view-switch" id="to-code">← Code</button>
-        <div class="seg" role="group" aria-label="Preview size">
+        <div class="seg sizes" role="group" aria-label="Preview size">
           <button class="is-on" data-w="" title="Full width">Desktop</button>
           <button data-w="768" title="768px wide">Tablet</button>
           <button data-w="375" title="375px wide">Phone</button>
+          <button data-w="custom" title="Any size: drag the edges of the preview">Custom</button>
         </div>
         <span class="size" id="size"></span>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="zoom-val" title="Back to 100%">100%</button>
+          <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+        </div>
         <span class="grow"></span>
-        <button class="tab" id="refresh" title="Run the code again in a fresh preview">⟳ Refresh</button>
-        <button class="tab" id="newtab" title="Open output in a new tab">Open ↗</button>
+        <button class="tab hide-sm" id="layout-btn" title="Put the output below the code">⇅<span class="lbl"> Below</span></button>
+        <button class="tab" id="fullscreen" title="Show the output full screen">⛶<span class="lbl"> Full</span></button>
+        <button class="tab" id="refresh" title="Run the code again in a fresh preview">⟳<span class="lbl"> Refresh</span></button>
+        <button class="tab" id="newtab" title="Open output in a new tab">↗<span class="lbl"> Open</span></button>
       </div>
       <div class="stage" id="stage"></div>
       <div class="console" id="console">
+        <div class="con-grip" id="con-grip" title="Drag to change the console height" role="separator" aria-orientation="horizontal"></div>
         <div class="console-head">
           <button class="tab is-on" id="con-toggle" aria-expanded="true">Console <span class="badge" id="con-count" hidden>0</span></button>
           <button class="tab" id="chk-tab" title="File sizes and suggestions to make your code shorter and cleaner">Check <span class="badge soft" id="chk-count" hidden>0</span></button>

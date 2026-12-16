@@ -265,7 +265,9 @@
   function loadAd(el, unit) { // one unit at a time: the network script reads window.atOptions when it runs
     adQueue = adQueue.then(() => new Promise((done) => {
       el.textContent = '';
+      el.classList.remove('ad-none');
       el.style.minHeight = unit.h + 'px';
+      el._adUnit = unit; el._adShown = Date.now(); el._adSeen = 0;
       window.atOptions = { key: unit.key, format: 'iframe', height: unit.h, width: unit.w, params: {} };
       const s = document.createElement('script');
       s.src = adHost + unit.key;
@@ -291,10 +293,52 @@
       document.body.classList.add('has-sticky');
       sticky.querySelector('.ad-close').onclick = () => { sticky.remove(); document.body.classList.remove('has-sticky'); track('ad_close', { name: 'sticky' }); };
     }
+    startRefresh();
   }
-  /* A full-screen ad that can be skipped after a few seconds. It waits until the visitor stops
-     typing, never covers an open dialog, and shows at most once every `every` seconds. */
+
+  /* Ads change on their own (config.ads.refresh). A slot gets a new ad only after it has been
+     on screen for `every` seconds while the tab is open and the visitor is active, at most
+     `max` times per page view. Slots that are off screen, hidden or blocked are never reloaded. */
+  const REF = { every: 60, max: 20, ...(ADS.refresh || {}) };
+  let lastActive = Date.now();
+  ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach((t) => addEventListener(t, () => { lastActive = Date.now(); }, { capture: true, passive: true }));
+  function startRefresh() {
+    if (ADS.refresh === false || !REF.every || !window.IntersectionObserver) return;
+    const every = Math.max(30, REF.every); // never faster than every 30 seconds
+    const slots = $$('[data-ad]').filter((el) => pickUnit(el.dataset.ad));
+    if (!slots.length) return;
+    const seen = new Map();
+    const io = new IntersectionObserver((list) => list.forEach((en) => seen.set(en.target, en.intersectionRatio >= 0.5)), { threshold: [0, 0.5, 1] });
+    slots.forEach((el) => { el._adCount = 0; io.observe(el); });
+    const STEP = 5;
+    setInterval(() => {
+      if (document.hidden || Date.now() - lastActive > 90000) return;
+      slots.forEach((el) => {
+        if (!seen.get(el) || !el.isConnected || el.classList.contains('ad-none') || el._adCount >= REF.max) return;
+        if (el.closest('[hidden]') || !el.offsetParent) return;
+        el._adSeen = (el._adSeen || 0) + STEP;
+        if (el._adSeen < every) return;
+        const unit = pickUnit(el.dataset.ad); // the screen may have changed size since the last ad
+        if (!unit) return;
+        el._adCount++;
+        loadAd(el, unit);
+        track('ad_refresh', { name: el.dataset.ad });
+      });
+    }, STEP * 1000);
+  }
+
+  /* A friendly break reminder with an ad: "close your eyes for 5 seconds". It waits until the
+     visitor stops typing, never covers an open dialog, and shows at most once every `every` seconds.
+     The tip shows even when the ad does not load. */
   const POP = { firstAfter: 60, every: 300, skipAfter: 5, ...(ADS.popup || {}) };
+  const TIPS = [
+    ['👀', 'Close your eyes', 'Shut your eyes and take a slow, deep breath. Let them rest.'],
+    ['🌳', 'Look far away', 'Look at something about 6 metres (20 feet) away. Your eyes relax when they focus far.'],
+    ['🧘', 'Sit up straight', 'Drop your shoulders, straighten your back and put both feet on the floor.'],
+    ['💧', 'Sip some water', 'Have a little water. Your brain works better when you are not thirsty.'],
+    ['🙆', 'Stretch a little', 'Lift your arms above your head and stretch. Roll your neck slowly.'],
+    ['😌', 'Blink slowly', 'Blink 10 times, slowly. Staring at a screen makes us blink less and dries the eyes.'],
+  ];
   let lastKey = 0;
   addEventListener('keydown', () => { lastKey = Date.now(); }, true);
   function popupAd(force) {
@@ -305,21 +349,31 @@
       if (busy || Date.now() - store.get('saral.adpop', 0) < POP.every * 1000) return;
     }
     store.set('saral.adpop', Date.now());
+    const n = (store.get('saral.tip', -1) + 1) % TIPS.length;
+    store.set('saral.tip', n);
+    const [icon, title, text] = TIPS[n];
     const box = document.createElement('div');
     box.className = 'adpop';
-    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Advertisement');
-    box.innerHTML = '<div class="adpop-box"><div class="adpop-head"><small>Advertisement</small><button class="btn small" type="button" disabled></button></div><div class="adpop-ad"></div></div>';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'brk-title');
+    box.innerHTML = '<div class="adpop-box"><div class="brk"><div class="brk-ring"><span>' + icon + '</span></div><div><small>Time for a short break</small>' +
+      '<h3 id="brk-title">' + title + '</h3><p>' + text + '</p></div></div>' +
+      '<div class="adpop-ad-wrap"><small class="adpop-label">Advertisement</small><div class="adpop-ad"></div></div>' +
+      '<button class="btn primary brk-done" type="button" disabled></button></div>';
     document.body.append(box);
-    const skip = box.querySelector('button');
+    const done = box.querySelector('.brk-done');
     let left = POP.skipAfter;
+    const close = () => { box.remove(); removeEventListener('keydown', onKey, true); track('break_done'); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (!done.disabled) close(); } };
+    addEventListener('keydown', onKey, true);
     const tick = () => {
-      if (left > 0) { skip.textContent = 'Skip in ' + left; left--; setTimeout(tick, 1000); return; }
-      skip.textContent = 'Skip ✕'; skip.disabled = false; skip.focus();
+      if (!box.isConnected) return;
+      if (left > 0) { done.textContent = 'Relax… ' + left; left--; setTimeout(tick, 1000); return; }
+      done.textContent = 'Back to coding ✓'; done.disabled = false; done.focus();
     };
     tick();
-    skip.onclick = () => { box.remove(); track('ad_skip', { name: 'popup' }); };
+    done.onclick = close;
     loadAd(box.querySelector('.adpop-ad'), unit);
-    track('ad_popup');
+    track('break_popup', { name: title });
   }
   function startPopups() {
     if (!pickUnit('popup')) return;

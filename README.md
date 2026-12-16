@@ -4,6 +4,10 @@ Free online HTML, CSS and JavaScript compiler with live preview, plus Python, Ja
 
 Live: https://saralpad.revastechnologies.com/ (the old https://shubham-pr-86.github.io/ address redirects there)
 
+## Working on it
+
+Read `CLAUDE.md` and `docs/STATUS.md` first. `docs/` has the architecture, deploy steps, testing and every request with its status. Run `tests/run.sh smoke` before pushing.
+
 ## How the site is built
 
 Plain static site, no build tools beyond Node.
@@ -28,7 +32,7 @@ Set `analytics.ga4` (Google Analytics 4 measurement ID) and `analytics.clarity` 
 
 ## Ads
 
-Ad units are set in `config.js` (`ads.slots`): `top` and `top2` (second banner on very wide screens), `bottom` (always on screen: inside the editor layout, and a sticky bar with a close button on other pages), `content`, `side` and `popup` (a full-screen ad with a Skip button after `ads.popup.skipAfter` seconds, at most once every `ads.popup.every` seconds). Extra script-only formats such as an Adsterra Social Bar go in `ads.scripts`. Empty slots stay hidden, and slots an ad blocker leaves empty fold away. Open any page with `?adpreview` to see where the slots are, and `?adpreview&popup` to see the full-screen ad straight away.
+Ad units are set in `config.js` (`ads.slots`): `top` and `top2` (second banner on very wide screens), `bottom` (always on screen: inside the editor layout, and a sticky bar with a close button on other pages), `content`, `side` and `popup` (shown inside a friendly break reminder, "close your eyes for 5 seconds", whose button unlocks after `ads.popup.skipAfter` seconds, at most once every `ads.popup.every` seconds). `ads.refresh` gives a visible slot a new ad every `every` seconds while the visitor is active (set it to `false` to turn that off). Extra script-only formats such as an Adsterra Social Bar go in `ads.scripts`. Empty slots stay hidden, and slots an ad blocker leaves empty fold away. Open any page with `?adpreview` to see where the slots are, and `?adpreview&popup` to see the break reminder straight away.
 
 ## Accounts, synced projects and the blog
 
