@@ -1,0 +1,12 @@
+---
+description: Core AI workflow for this repo: plans, repo memory, decisions. Always applies.
+alwaysApply: true
+---
+
+All project rules live in `AGENTS.md` at the repo root. Follow it fully; this file only adds Cursor specifics.
+
+- **Session start:** read `docs/memory/MEMORY.md` and check `docs/plan/` for plans with `status: in-progress`, plus `docs/memory/scratch/` for open work.
+- **Plans:** Plan Mode output must be saved to `docs/plan/YYYY-MM-DD-<slug>.md` in the `docs/plan/_TEMPLATE.md` format. Do not keep the plan only in chat or in `.cursor/plans/`. If Cursor saved one there, copy it into `docs/plan/`.
+- **Working memory:** write notes to `docs/memory/scratch/<slug>.md` while working. Don't rely on Cursor Memories as the record.
+- **Finish:** run the `wrap-up` skill. Promote decisions to `docs/decisions/` and learnings to `MEMORY.md`, close the plan, delete the scratch file.
+- **Skills:** in `.agents/skills/` (Cursor also sees the `.claude/skills/` mirror; they are identical).

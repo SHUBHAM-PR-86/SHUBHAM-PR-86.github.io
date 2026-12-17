@@ -31,3 +31,11 @@ Every request from the owner, with status. ✅ done · 🟡 waiting on the owner
 | Ads change by themselves, no page refresh needed | ✅ auto-refresh of visible slots (owner accepted the policy risk) |
 | Compare should highlight each difference | ✅ word-level marks, change navigation, overlay |
 | Claude works as the whole team; rules, memory and docs in the repo so a new device needs no re-indexing; save tokens | ✅ `CLAUDE.md`, `docs/`, `tests/` |
+
+## Round 3 feedback (2026-12-16)
+| Request | Status |
+|---|---|
+| Polish the website compare UI and break-ad dialog text/font | ✅ clearer compare controls and responsive break dialog |
+| Show the changes inside the compared outputs; overlay text was garbled | ✅ changed words marked in both outputs, merged "Marked changes" view, resizable |
+| Safety: no hacking or misuse | ✅ visitor code is sealed off from site storage and login; ads run in the page (decision 0002) |
+| Set up the AI starter kit so a long project stays cheap in tokens | ✅ `AGENTS.md` + `docs/memory`, `docs/plan`, `docs/decisions`, `docs/project` |

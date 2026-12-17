@@ -286,7 +286,7 @@
   }
   function fillAds() {
     $$('[data-ad]').forEach((el) => { const u = pickUnit(el.dataset.ad); if (u) loadAd(el, u); });
-    (ADS.scripts || []).forEach((src) => { const s = document.createElement('script'); s.src = src; s.async = true; s.setAttribute('data-cfasync', 'false'); document.body.append(s); });
+    (ADS.scripts || []).filter((src) => /^https:/.test(src)).forEach((src) => { const s = document.createElement('script'); s.src = src; s.async = true; s.setAttribute('data-cfasync', 'false'); document.body.append(s); });
     const sticky = $('#ad-sticky');
     if (sticky && (pickUnit(sticky.querySelector('[data-ad]').dataset.ad) || adPreview)) {
       sticky.hidden = false;
@@ -354,15 +354,33 @@
     const [icon, title, text] = TIPS[n];
     const box = document.createElement('div');
     box.className = 'adpop';
+    box.tabIndex = -1;
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'brk-title');
-    box.innerHTML = '<div class="adpop-box"><div class="brk"><div class="brk-ring"><span>' + icon + '</span></div><div><small>Time for a short break</small>' +
-      '<h3 id="brk-title">' + title + '</h3><p>' + text + '</p></div></div>' +
-      '<div class="adpop-ad-wrap"><small class="adpop-label">Advertisement</small><div class="adpop-ad"></div></div>' +
-      '<button class="btn primary brk-done" type="button" disabled></button></div>';
+    box.setAttribute('aria-describedby', 'brk-message');
+    const panel = document.createElement('div'); panel.className = 'adpop-box';
+    const header = document.createElement('div'); header.className = 'brk';
+    const ring = document.createElement('div'); ring.className = 'brk-ring';
+    const iconEl = document.createElement('span'); iconEl.textContent = icon; ring.append(iconEl);
+    const copy = document.createElement('div');
+    const eyebrow = document.createElement('small'); eyebrow.textContent = 'Time for a short break';
+    const heading = document.createElement('h3'); heading.id = 'brk-title'; heading.textContent = title;
+    const message = document.createElement('p'); message.id = 'brk-message'; message.textContent = text;
+    copy.append(eyebrow, heading, message); header.append(ring, copy);
+    const adWrap = document.createElement('div'); adWrap.className = 'adpop-ad-wrap';
+    const adLabel = document.createElement('small'); adLabel.className = 'adpop-label'; adLabel.textContent = 'Advertisement';
+    const ad = document.createElement('div'); ad.className = 'adpop-ad';
+    adWrap.append(adLabel, ad);
+    const done = document.createElement('button'); done.className = 'btn primary brk-done'; done.type = 'button'; done.disabled = true;
+    panel.append(header, adWrap, done); box.append(panel);
+    const previousFocus = document.activeElement;
     document.body.append(box);
-    const done = box.querySelector('.brk-done');
+    box.focus();
     let left = POP.skipAfter;
-    const close = () => { box.remove(); removeEventListener('keydown', onKey, true); track('break_done'); };
+    const close = () => {
+      box.remove(); removeEventListener('keydown', onKey, true);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+      track('break_done');
+    };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (!done.disabled) close(); } };
     addEventListener('keydown', onKey, true);
     const tick = () => {
@@ -372,7 +390,7 @@
     };
     tick();
     done.onclick = close;
-    loadAd(box.querySelector('.adpop-ad'), unit);
+    loadAd(ad, unit);
     track('break_popup', { name: title });
   }
   function startPopups() {

@@ -6,7 +6,7 @@ Live: https://saralpad.revastechnologies.com/ (the old https://shubham-pr-86.git
 
 ## Working on it
 
-Read `CLAUDE.md` and `docs/STATUS.md` first. `docs/` has the architecture, deploy steps, testing and every request with its status. Run `tests/run.sh smoke` before pushing.
+Read `AGENTS.md` and `docs/STATUS.md` first. `docs/` has the architecture, deploy steps, testing and every request with its status. Run `tests/run.sh smoke` before pushing.
 
 ## How the site is built
 

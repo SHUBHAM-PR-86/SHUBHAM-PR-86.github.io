@@ -9,12 +9,12 @@ Compiler Explorer API.
 |---|---|
 | `config.js` | All settings: `firebase`, `analytics` (ga4, clarity), `ads` (host, slots, popup, refresh, scripts). |
 | `site.js` | Shared by every page, exposes `window.Saral`: store, toast, pack/unpack (share links), history, zip/unzip, cleanSpaces, analytics + `track()`, ads (`loadAd` queue, sticky bar, auto-refresh, break popup), typing hints, search palette (Ctrl+K), tool list. |
-| `index.html` + `app.js` | Web editor (HTML/CSS/JS). Preview iframe inside `.fbox` (size, zoom, drag edges, full screen, side/below layout, console height; saved in `saral.view`). Console, snapshots, templates, Data→Code, share. Exposes `Saral.editor`. |
+| `index.html` + `app.js` | Web editor (HTML/CSS/JS). Preview iframe inside `.fbox` (size, zoom, drag edges, full screen, side/below layout, console height; saved in `saral.view`). Preview code runs without `allow-same-origin`, so it cannot read the site's storage or login; alerts, forms and new tabs work. Console, snapshots, templates, Data→Code, share. Exposes `Saral.editor`. |
 | `projects.js` | Projects, .zip download/import, folder import, folder sync (File System Access API), cloud sync. Uses `Saral.editor`. |
 | `insights.js` | File stats bar and the Check tab (suggestions + one-click fixes). Uses `Saral.editor`. |
 | `lang.js` | Python/Java/Dart/C/C++ pages. |
 | `tools.js` | 13 developer tools, one page each under `/tools/<slug>/`. |
-| `compare.js` | Compare page: two editors, two outputs, line diff + word marks, ↑↓ change navigation, ignore spaces, "Spot the difference" overlay. |
+| `compare.js` | Compare page: two editors, two outputs, line diff + word marks, ↑↓ change navigation. An `agent()` script inside each output sends its visible words out and colours the changed ones (CSS highlights); "Spot the difference" merges both outputs into one marked page (also Pixels and Fade). |
 | `history.js` | "My code" page. |
 | `blog.js` + `cloud.js` | Medium-style blog and Firebase (auth, history/projects sync, posts, likes, comments, reading list). |
 | `build.mjs` | Generates all pages listed below, plus `sitemap.xml`, `robots.txt`, `manifest.webmanifest`. Reads `CNAME` for the site address. |
@@ -28,7 +28,7 @@ Compiler Explorer API.
 ## Browser storage keys (localStorage)
 `saral.code` editor code · `saral.snaps` snapshots · `saral.history`, `saral.history.del`, `saral.keepDays` run history ·
 `saral.projects`, `saral.project`, `saral.projects.del` projects · `saral.view` preview layout · `saral.theme`, `saral.font`, `saral.hints` ·
-`saral.lang.<id>` language pages · `saral.compare`, `saral.compare.ws` compare page · `saral.draft.<id>` blog drafts ·
+`saral.lang.<id>` language pages · `saral.compare`, `saral.compare.ws`, `saral.compare.mark` compare page · `saral.draft.<id>` blog drafts ·
 `saral.adpop` last break popup time · `saral.tip` last break tip shown.
 
 ## Firestore
@@ -37,8 +37,8 @@ Compiler Explorer API.
 
 ## Ads (Adsterra)
 The network script reads `window.atOptions` when it runs, so units load one at a time (`loadAd` queue in
-`site.js`). Slots are `<div data-ad="top|top2|bottom|content|side">`. A slot with no ad after 7 s folds
-away. Auto-refresh: a slot gets a new ad after `ads.refresh.every` seconds on screen (min 30) while the
-visitor is active, max `ads.refresh.max` per page view. Off-screen or hidden slots are never reloaded.
-The break popup ("close your eyes for 5 seconds") carries the `popup` unit. `?adpreview` shows slots,
-`?adpreview&popup` opens the popup at once.
+`site.js`), directly in the page: inside a sandboxed frame the script does not load (decision 0002). Slots are
+`<div data-ad="top|top2|bottom|content|side">`. A slot with no ad after 7 s folds away. Auto-refresh: a slot
+gets a new ad after `ads.refresh.every` seconds on screen (min 30) while the visitor is active, max
+`ads.refresh.max` per page view; hidden slots are never reloaded. The break popup carries the `popup` unit.
+`?adpreview` shows the slots, `?adpreview&popup` opens the popup at once.

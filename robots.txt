@@ -3,5 +3,6 @@ Allow: /
 Disallow: /docs/
 Disallow: /tests/
 Disallow: /CLAUDE.md
+Disallow: /AGENTS.md
 
 Sitemap: https://saralpad.revastechnologies.com/sitemap.xml

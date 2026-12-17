@@ -3,9 +3,14 @@
 Newest first. One line per change.
 
 ## 2026-12-17
+- Compare: changed words are marked inside both outputs (red, green, yellow for style); "Spot the difference" is now one merged page, with Pixels and Fade as extra views; ↑↓ jumps through output changes.
+- Preview sandbox: alerts, forms and new tabs work; site storage stays out of reach. Banner ads keep the proven loader.
+- AI starter kit installed (`AGENTS.md`, `.claude/`, `.cursor/`, `.agents/`, `docs/plan|decisions|memory|project`).
 - Google sign-in, cloud sync of history and projects, and the blog switched on (Firestore rules and index published).
 
 ## 2026-12-16
+- Compare overlay now aligns both outputs, supports responsive width choices and manual resizing; preview panels can be resized too.
+- Break reminder dialog has clearer typography and responsive layout; its text is built safely with DOM text nodes.
 - Output panel: Custom size with draggable edges, zoom 25–150%, full screen, output below the code, console height drag; all remembered.
 - Break popup replaces the plain popup ad: a friendly tip ("close your eyes", "look far away"…) with a 5 s countdown and the ad below.
 - Ads change on their own every 60 s while on screen and the visitor is active (max 20 per page).

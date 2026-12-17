@@ -1,0 +1,125 @@
+# AGENTS.md
+
+Single source of truth for every AI coding agent in this repo (Claude Code, Cursor, Antigravity, and any other tool that reads AGENTS.md).
+Tool-specific files (`CLAUDE.md`, `.cursor/rules/`, `.agents/rules/`) only point here. **Change rules in this file, not in the adapters.**
+
+---
+
+## 1. Project
+
+<!-- Filled by the `bootstrap-project` skill. While this says TBD, run that skill first. -->
+
+- **Name:** TBD
+- **Type:** TBD (web / mobile / backend / full-stack / desktop / CLI / library)
+- **Stack:** TBD
+- **Details:** `docs/project/overview.md`, `docs/project/architecture.md`, `docs/project/conventions.md`
+
+## 2. Commands
+
+<!-- Exact commands. Agents must use these instead of guessing. -->
+
+| Task | Command |
+|---|---|
+| Install | TBD |
+| Run / dev | TBD |
+| Test | TBD |
+| Lint / format | TBD |
+| Typecheck / build | TBD |
+
+---
+
+## 3. Session start (every session, every tool)
+
+1. Read `docs/memory/MEMORY.md` (durable project memory).
+2. Check active work: plans in `docs/plan/` with `status: in-progress` or `approved`, and files in `docs/memory/scratch/`. If the request continues one of them, read that plan and its scratch file before doing anything.
+3. Read `docs/project/conventions.md` before writing code.
+4. If §1 still says TBD, tell the user and suggest the `bootstrap-project` skill.
+
+---
+
+## 4. Task workflow: Plan → Build → Wrap-up
+
+### 4.1 Plan (before any code change)
+
+- Every task beyond a trivial edit (one obvious change in one file) gets a plan file **before** code changes:
+  `docs/plan/YYYY-MM-DD-<short-slug>.md`, built from `docs/plan/_TEMPLATE.md`. Use the `plan-task` skill.
+- **Plans live only in `docs/plan/`.** Never leave a plan only in chat, in the IDE's private plan store (`.cursor/plans/`, `~/.claude/plans/`, Antigravity's `implementation_plan.md` artifact), or anywhere else. If your tool's plan mode produced a plan elsewhere, copy it into `docs/plan/` in the template format.
+- One task = one plan file. Never overwrite another task's plan. If scope changes mid-task, update the same plan and add a line to its `Changes` log.
+- Risky, large, or ambiguous task → write the plan, set `status: draft`, show it, **wait for approval**. Small and clear → set `status: in-progress` and continue.
+
+### 4.2 Build
+
+- Create `docs/memory/scratch/<same-slug>.md` from `docs/memory/scratch/_TEMPLATE.md`.
+- Write working memory there **as you go**: findings, dead ends, commands that worked, open questions, next step. This is your disk memory. Write to it rather than relying on chat context, so work survives context resets and switching IDEs.
+- Tick plan steps as they finish. Stay inside the plan's scope; log any deviation in the plan's `Changes` section.
+
+### 4.3 Wrap-up (task finished: use the `wrap-up` skill)
+
+1. Real decisions (a choice between alternatives with lasting impact) → `docs/decisions/NNNN-<slug>.md` + index line in `docs/decisions/README.md`.
+2. Durable learnings (gotchas, conventions, environment quirks) → one line each in `docs/memory/MEMORY.md`.
+3. Project facts that changed (stack, commands, structure) → update §1–2 here and `docs/project/`.
+4. Plan → `status: done`, fill in `Outcome`.
+5. **Delete** `docs/memory/scratch/<slug>.md`. Anything not promoted in steps 1–3 is disposable.
+6. Run the verification commands from §2 and report results honestly.
+
+---
+
+## 5. Memory rules
+
+| What | Where | Lifetime |
+|---|---|---|
+| Plan for a task | `docs/plan/YYYY-MM-DD-slug.md` | Permanent (history) |
+| Working notes during a task | `docs/memory/scratch/slug.md` | Deleted at wrap-up |
+| Architectural / technical decisions | `docs/decisions/NNNN-slug.md` | Permanent |
+| Durable gotchas, conventions, quirks | `docs/memory/MEMORY.md` | Permanent, pruned |
+| What the project is / how it's built | `docs/project/*.md` | Permanent, kept current |
+
+- Never store: secrets, tokens, credentials, personal data, raw logs, long code dumps, chat transcripts.
+- `MEMORY.md` stays under ~150 lines. If it grows past that, run the `prune-memory` skill.
+- Rule of thumb: if you'd need it after a context reset or in another IDE, write it to disk now.
+- Tool-private memory (Claude auto memory, Cursor memories, Antigravity knowledge items) is **not** the record. Repo files are.
+
+---
+
+## 6. Engineering rules (stack-agnostic)
+
+- Read before writing. Follow the existing patterns, naming, and folder structure. `docs/project/conventions.md` overrides general habits.
+- Make the smallest change that solves the problem. No drive-by refactors or reformatting of untouched code.
+- Never invent APIs, config keys, CLI flags, or package versions. Check the code or official docs; say so when unsure.
+- No new dependency, framework, service, or architectural pattern without a decision record and user approval.
+- Behaviour change → add or update tests. Run the relevant tests before saying something works. Never claim something was tested if it wasn't run.
+- Handle errors explicitly; no silent catch-and-ignore.
+- Security: no secrets in code, logs, or docs; validate input at boundaries; least privilege.
+- Don't hand-edit generated files, lockfiles, or vendored code.
+
+## 7. Safety: ask first
+
+Ask the user before: deleting files (except your own scratch file), destructive git (`push --force`, `reset --hard`, rewriting shared history), running migrations against non-local databases, installing global tools, or touching production, deployment, or credentials.
+Never read, print, or commit `.env` files, keys, or other secrets.
+
+## 8. Git
+
+- Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
+- Don't commit or push unless the user asks.
+- Commit plan, decision, and memory docs together with the code they describe.
+
+## 9. Definition of done
+
+- [ ] Works, verified with the §2 commands that apply (test / lint / build)
+- [ ] Plan updated: `status: done`, `Outcome` filled
+- [ ] Decisions and durable memory promoted; scratch file deleted
+- [ ] Reply to the user: what changed, how it was verified, any follow-ups
+
+## 10. Skills
+
+Canonical location: `.agents/skills/` (mirrored to `.claude/skills/` by `scripts/ai/sync-skills.sh`).
+
+| Skill | Use when |
+|---|---|
+| `bootstrap-project` | New repo or §1 says TBD: detect or choose the stack, fill in project docs |
+| `plan-task` | Any new non-trivial task |
+| `wrap-up` | Task finished: promote memory, close plan, delete scratch |
+| `record-decision` | A technical choice between alternatives was made |
+| `prune-memory` | `MEMORY.md` too long, stale, or contradictory |
+| `debug` | Bug, failing test, or unexpected behaviour |
+| `self-review` | Before declaring any code change done |

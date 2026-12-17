@@ -17,12 +17,16 @@
   await page.waitForTimeout(1200);
   await page.screenshot({ path: ROOT + '/tests/.shots/break.png' });
   await go('/compare/');
-  await page.evaluate(() => localStorage.removeItem('saral.compare'));
+  await page.evaluate(() => localStorage.setItem('saral.compare', JSON.stringify({
+    a: '<p><b style="color:blue">PVC FILLS, ACRYLIC, FRP SCRAP</b></p>\n<p><b style="color:brown">QUANTITY (APPROX.): 25 MT</b></p>\n<p><b>AUTHORISED APPROVED BUYER REQUIRED.</b></p>\n<p>LOADING WILL BE DONE BY COMPANY. CHARGES RS. 2,000 PER VEHICLE.</p>\n<p><b style="color:green">DEPOSIT: RS. 10,000</b></p>',
+    b: '<p><b style="color:blue">WIRE DRAWING POWDER WITH JUMBO BAG</b></p>\n<p><b style="color:brown">QUANTITY (APPROX.): 25 MT</b></p>\n<p>LOADING WILL BE DONE BY COMPANY. CHARGES RS. 3,000 PER VEHICLE.</p>\n<p><b style="color:red">DEPOSIT: RS. 10,000</b></p>' })));
   await go('/compare/');
   await page.evaluate(() => window.scrollTo(0, 250));
   await page.screenshot({ path: ROOT + '/tests/.shots/compare.png' });
   await page.click('#cmp-view button[data-view="diff"]');
   await page.screenshot({ path: ROOT + '/tests/.shots/compare-diff.png' });
+  await page.click('#cmp-view button[data-view="out"]'); await page.waitForTimeout(700);
+  await page.screenshot({ path: ROOT + '/tests/.shots/compare-out.png' });
   await page.click('#cmp-view button[data-view="overlay"]');
   await page.waitForTimeout(600);
   await page.screenshot({ path: ROOT + '/tests/.shots/compare-overlay.png' });

@@ -1,6 +1,6 @@
 /* Compare two HTML codes: two editors, both outputs side by side, changed lines and the exact
-   changed words highlighted, jump between changes, an overlay that lights up what looks different,
-   and a button to open either one in the main editor. */
+   changed words highlighted in the code and inside the outputs, jump between changes, one merged view
+   of the outputs, and a button to open either one in the main editor. */
 (function () {
   'use strict';
   const S = window.Saral, { $, $$, store, toast } = S;
@@ -33,17 +33,176 @@
   const page = (html) => (/<html[\s>]/i.test(html) ? html
     : '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n</head>\n<body>\n' + html + '\n</body>\n</html>');
   const ov = $('#cmp-overlay');
+
+  /* Runs inside each output. The frames are sealed (no allow-same-origin), so this page cannot read them:
+     the agent sends the visible words with their look, and gets back which ones to mark. */
+  function agent() {
+    const me = document.currentScript; if (me) me.remove();
+    const words = [], MAX = 6000;
+    const post = (d) => parent.postMessage(Object.assign({ saralCmp: 1 }, d), '*');
+    let tries = 0;
+    function collect() {
+      words.length = 0;
+      const sent = [], blocks = new Map(), looks = new Map();
+      const walk = document.createTreeWalker(document.body || document.documentElement, 5, { acceptNode: (n) => (n.nodeType === 1 && /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TITLE)$/.test(n.tagName) ? 2 : 1) });
+      for (let n = walk.nextNode(); n && words.length < MAX; n = walk.nextNode()) {
+        const el = n.nodeType === 1 ? n : n.parentElement;
+        if (n.nodeType === 1 && n.tagName !== 'IMG') continue;
+        if (n.nodeType === 3 && !/\S/.test(n.data)) continue;
+        if (!looks.has(el)) {
+          const c = getComputedStyle(el);
+          let bg = '', block = el;
+          for (let p = el; p && /^inline/.test(getComputedStyle(p).display); p = p.parentElement) { const x = getComputedStyle(p).backgroundColor; if (x !== 'rgba(0, 0, 0, 0)') { bg = x; break; } } // a highlighter on the words, not the box around them
+          while (block.parentElement && block !== document.body && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
+          if (!blocks.has(block)) blocks.set(block, blocks.size);
+          looks.set(el, { hide: !el.getClientRects().length || c.visibility === 'hidden', block: blocks.get(block), look: [c.color, bg, c.fontSize, c.fontWeight, c.fontStyle, c.fontFamily, c.textDecorationLine, c.textTransform].join('|') });
+        }
+        const k = looks.get(el);
+        if (k.hide) continue;
+        if (n.nodeType === 1) { words.push({ el: n }); sent.push(['\u0001img ' + (n.getAttribute('src') || '').slice(0, 300), '', k.block]); continue; }
+        const re = /\S+/g; let m;
+        while ((m = re.exec(n.data)) && words.length < MAX) { words.push({ n, from: m.index, to: m.index + m[0].length }); sent.push([m[0].slice(0, 200), k.look, k.block]); }
+      }
+      // a frame that was just shown may have no layout yet, so nothing looks visible: try again
+      if (!sent.length && document.body && /\S/.test(document.body.textContent) && tries++ < 25) { setTimeout(collect, 120); return; }
+      post({ words: sent });
+    }
+    const COLORS = { del: 'rgba(239,68,68,.38)', add: 'rgba(34,197,94,.40)', sty: 'rgba(250,204,21,.50)', now: 'rgba(59,130,246,.55)' };
+    function mark(name, ids) {
+      const ranges = [];
+      let last = null;
+      ids.forEach((i) => {
+        const w = words[i];
+        if (!w) return;
+        if (w.el) { w.el.style.outline = '3px solid ' + COLORS[name]; return; }
+        if (last && last.i === i - 1 && last.n === w.n) { last.r.setEnd(w.n, w.to); last.i = i; return; }
+        const r = document.createRange(); r.setStart(w.n, w.from); r.setEnd(w.n, w.to);
+        ranges.push(r); last = { i, n: w.n, r };
+      });
+      if (window.Highlight && CSS.highlights) CSS.highlights.set('saral-' + name, new Highlight(...ranges));
+      else ranges.forEach((r) => { const p = r.startContainer.parentElement; if (p) p.style.boxShadow = 'inset 0 -3px ' + COLORS[name]; }); // older browsers: underline the element
+    }
+    function cut(w) { // the text node that starts at this word; later words move along with it
+      if (!w.from) return w.n;
+      const old = w.n, at = w.from, rest = old.splitText(at);
+      words.forEach((x) => { if (x.n === old && x.from >= at) { x.n = rest; x.from -= at; x.to -= at; } });
+      return rest;
+    }
+    function insert(gone) { // the merged view: text that only A has, struck through where it used to be
+      gone.slice().reverse().forEach((g) => {
+        const w = words[g.before], d = document.createElement(g.block ? 'div' : 'span');
+        d.textContent = g.text + (g.block ? '' : ' ');
+        d.style.cssText = 'all:unset;display:' + (g.block ? 'block;margin:6px 0' : 'inline') + ';font:inherit;color:#b91c1c;background:#fee2e2;text-decoration:line-through;border-radius:3px;padding:0 2px';
+        g.el = d;
+        if (!w) { (document.body || document.documentElement).append(d); return; }
+        if (w.el) { w.el.before(d); return; }
+        if (!g.block) { cut(w).before(d); return; }
+        let b = w.n.parentElement;
+        while (b.parentElement && b !== document.body && /^inline/.test(getComputedStyle(b).display)) b = b.parentElement;
+        if (b === document.body) cut(w).before(d); else b.before(d);
+      });
+    }
+    let gone = [];
+    addEventListener('message', (e) => {
+      const d = e.data;
+      if (e.source !== parent || !d || d.saralCmp !== 1) return;
+      if (d.marks) {
+        const st = document.createElement('style');
+        st.textContent = Object.keys(COLORS).map((k) => '::highlight(saral-' + k + '){background-color:' + COLORS[k] + '}').join('');
+        (document.head || document.documentElement).append(st);
+        gone = d.gone || [];
+        insert(gone);
+        ['sty', 'del', 'add'].forEach((k) => mark(k, d.marks[k] || []));
+      }
+      if (d.go) {
+        mark('now', d.go.ids || []);
+        const w = words[(d.go.ids || [])[0]], g = gone[d.go.gone];
+        const t = g ? g.el : w ? w.el || w.n.parentElement : null;
+        if (t) scrollTo({ top: t.getBoundingClientRect().top + scrollY - innerHeight / 3, behavior: 'smooth' });
+      }
+    });
+    if (document.readyState === 'complete') setTimeout(collect, 30); else addEventListener('load', () => setTimeout(collect, 30));
+  }
+  const AGENT = '<script>(' + agent.toString() + ')()<\/script>';
+  function pageWithAgent(html) {
+    const doc = page(html), at = /<head[^>]*>/i.exec(doc) || /<html[^>]*>/i.exec(doc);
+    return at ? doc.slice(0, at.index + at[0].length) + AGENT + doc.slice(at.index + at[0].length) : AGENT + doc;
+  }
+
+  const markBox = $('#cmp-mark');
+  markBox.checked = store.get('saral.compare.mark', true) !== false;
+  const frames = { a: $('#out-a'), b: $('#out-b'), oa: $('#ov-a'), ob: $('#ov-b') };
+  let mode = 'marked', words = {}, outHunks = [], outText = '';
+  const load = (k) => { delete words[k]; frames[k].srcdoc = pageWithAgent(eds[k.slice(-1)].get()); };
   function render() {
     ['a', 'b'].forEach((x) => {
       const html = eds[x].get();
-      $('#out-' + x).srcdoc = page(html);
-      if (!ov.hidden) $('#ov-' + x).srcdoc = page(html);
+      load(x);
+      if (!ov.hidden) load('o' + x);
       const lines = html ? html.split('\n').length : 0;
       $('#stat-' + x).textContent = html.length.toLocaleString() + ' chars · ' + lines + ' lines';
     });
     diff();
     store.set(KEY, { a: eds.a.get(), b: eds.b.get() });
   }
+  addEventListener('message', (e) => {
+    const k = Object.keys(frames).find((x) => frames[x].contentWindow === e.source), d = e.data;
+    if (!k || !d || d.saralCmp !== 1 || !Array.isArray(d.words) || d.words.length > 6000 || words[k]) return;
+    words[k] = d.words.map((w) => [String(w[0]), String(w[1]), Number(w[2])]); // comes from the visitor's page: plain text only
+    if (k[0] === 'o') { if (words.oa && words.ob) markOutputs('oa', 'ob'); } else if (words.a && words.b) markOutputs('a', 'b');
+  });
+
+  /* ── the same words, the same look? ── */
+  function diffWords(A, B) {
+    let s = 0, e = 0;
+    while (s < A.length && s < B.length && A[s][0] === B[s][0]) s++;
+    while (e < A.length - s && e < B.length - s && A[A.length - 1 - e][0] === B[B.length - 1 - e][0]) e++;
+    const mA = A.slice(s, A.length - e), mB = B.slice(s, B.length - e), ops = [];
+    for (let i = 0; i < s; i++) ops.push(['=', i, i]);
+    if (mA.length * mB.length > 9e6) { mA.forEach((_, i) => ops.push(['-', s + i, s])); mB.forEach((_, j) => ops.push(['+', s + mA.length, s + j])); }
+    else lcs(mA, mB, (x, y) => x[0] === y[0]).ops.forEach(([op, i, j]) => ops.push([op, i + s, j + s]));
+    for (let i = e; i > 0; i--) ops.push(['=', A.length - i, B.length - i]);
+    return ops;
+  }
+  function markOutputs(ka, kb) {
+    const A = words[ka], B = words[kb], ops = diffWords(A, B);
+    const del = [], add = [], styA = [], styB = [], gone = [];
+    const hs = [];
+    for (let k = 0; k < ops.length;) {
+      const [op, i, j] = ops[k], sty = op === '=' && A[i][1] !== B[j][1];
+      if (op === '=' && !sty) { k++; continue; }
+      const h = { a: [], b: [], gone: -1 };
+      if (sty) while (k < ops.length && ops[k][0] === '=' && A[ops[k][1]][1] !== B[ops[k][2]][1]) { h.a.push(ops[k][1]); h.b.push(ops[k][2]); styA.push(ops[k][1]); styB.push(ops[k][2]); k++; }
+      else {
+        const before = j;
+        while (k < ops.length && ops[k][0] !== '=') { if (ops[k][0] === '-') { h.a.push(ops[k][1]); del.push(ops[k][1]); } else { h.b.push(ops[k][2]); add.push(ops[k][2]); } k++; }
+        for (let p = 0; p < h.a.length;) { // one struck-through piece per block of A
+          const run = [], bl = A[h.a[p]][2], from = h.a[p];
+          while (p < h.a.length && A[h.a[p]][2] === bl) run.push(h.a[p++]);
+          const to = run[run.length - 1];
+          const whole = (from === 0 || A[from - 1][2] !== bl) && (to === A.length - 1 || A[to + 1][2] !== bl);
+          if (h.gone < 0) h.gone = gone.length;
+          gone.push({ before, block: whole && (before >= B.length || before === 0 || B[before - 1][2] !== B[before][2]), text: run.map((x) => A[x][0].replace(/^\u0001img .*/, '[image]')).join(' ') });
+        }
+      }
+      hs.push(h);
+    }
+    const merged = ka === 'oa';
+    if (merged ? mode === 'marked' : markBox.checked) {
+      if (!merged) send(ka, { marks: { del, sty: styA } });
+      send(kb, { marks: { add, sty: styB }, gone: merged ? gone : [] });
+    }
+    const n = (c, t) => (c ? [c + ' ' + t] : []);
+    outText = hs.length ? 'In the outputs: ' + [...n(del.length, 'word' + (del.length === 1 ? '' : 's') + ' only in A (red)'), ...n(add.length, 'only in B (green)'), ...n(styA.length, 'with a different style (yellow)')].join(' · ') + '.'
+      : hunks.length ? 'The text in both outputs is the same. Only the code or the layout is different.' : 'A and B are the same.';
+    outHunks = hs; cur = -1;
+    paintStatus(); paintPos();
+  }
+  const send = (k, d) => frames[k].contentWindow && frames[k].contentWindow.postMessage(Object.assign({ saralCmp: 1 }, d), '*');
+  const inOutputs = () => cmp.dataset.view === 'out' || cmp.dataset.view === 'overlay';
+  let codeText = '';
+  function paintStatus() { statusEl.textContent = inOutputs() && outText ? outText : codeText; }
+  markBox.addEventListener('change', () => { store.set('saral.compare.mark', markBox.checked); load('a'); load('b'); });
 
   /* ── longest common subsequence: returns pairs of equal positions ── */
   function lcs(A, B, eq) {
@@ -90,7 +249,7 @@
     clearMarks();
     diffEl.textContent = '';
     hunks = []; cur = -1;
-    if (A.length * B.length > 4e6) { statusEl.textContent = 'These codes are too long to compare line by line.'; paintPos(); return; }
+    if (A.length * B.length > 4e6) { codeText = 'These codes are too long to compare line by line.'; paintStatus(); paintPos(); return; }
     const norm = (l) => (ignoreWs ? l.trim().replace(/\s+/g, ' ') : l);
     const { ops } = lcs(A, B, (x, y) => norm(x) === norm(y));
     const lineMark = (x, n, cls) => { if (eds[x].cm) { eds[x].cm.addLineClass(n, 'background', cls); lineMarks[x].push([n, cls]); } };
@@ -148,27 +307,37 @@
       }
     }
     diffEl.append(frag);
-    if (!hunks.length) { statusEl.textContent = 'A and B are the same' + (ignoreWs ? ' (spaces ignored).' : '.'); diffEl.innerHTML = '<p class="dsame">No differences.</p>'; }
+    if (!hunks.length) { codeText = 'A and B are the same' + (ignoreWs ? ' (spaces ignored).' : '.'); diffEl.innerHTML = '<p class="dsame">No differences.</p>'; }
     else {
       const bits = [];
       if (changed) bits.push(changed + ' line' + (changed === 1 ? '' : 's') + ' changed');
       if (del) bits.push(del + ' only in A');
       if (add) bits.push(add + ' only in B');
-      statusEl.textContent = bits.join(' · ') + '. Red is A, green is B; darker marks show the exact words.';
+      codeText = bits.join(' · ') + '. Red is A, green is B; darker marks show the exact words.';
     }
-    paintPos();
+    paintStatus(); paintPos();
   }
 
   /* ── jump between changes ── */
   const posEl = $('#cmp-pos');
+  const list = () => (inOutputs() ? outHunks : hunks);
   function paintPos() {
+    const hunks = list();
     posEl.textContent = hunks.length ? (cur < 0 ? hunks.length + ' change' + (hunks.length === 1 ? '' : 's') : (cur + 1) + ' of ' + hunks.length) : 'No changes';
     $('#cmp-prev').disabled = $('#cmp-next').disabled = !hunks.length;
   }
   function go(d) {
+    const hunks = list();
     if (!hunks.length) return;
     cur = cur < 0 ? (d > 0 ? 0 : hunks.length - 1) : (cur + d + hunks.length) % hunks.length;
     const h = hunks[cur];
+    if (inOutputs()) {
+      const merged = cmp.dataset.view === 'overlay';
+      send(merged ? 'oa' : 'a', { go: { ids: h.a, gone: -1 } });
+      send(merged ? 'ob' : 'b', { go: { ids: h.b, gone: merged && mode === 'marked' ? h.gone : -1 } });
+      paintPos();
+      return;
+    }
     if (!diffEl.hidden) { h.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); h.el.classList.remove('flash'); void h.el.offsetWidth; h.el.classList.add('flash'); }
     else {
       [['a', h.a], ['b', h.b]].forEach(([x, line]) => {
@@ -178,7 +347,6 @@
         cm.addLineClass(line, 'wrap', 'cmp-flash');
         setTimeout(() => cm.removeLineClass(line, 'wrap', 'cmp-flash'), 900);
       });
-      if (cmp.dataset.view === 'out') $$('#cmp-view button')[0].click();
       $('#cmp').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     paintPos();
@@ -188,10 +356,20 @@
   addEventListener('keydown', (e) => { if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); go(e.key === 'ArrowDown' ? 1 : -1); } });
   wsBox.addEventListener('change', () => { store.set('saral.compare.ws', wsBox.checked); diff(); });
 
-  /* ── spot the difference: B drawn over A, the same pixels cancel out to black ── */
-  const ovB = $('#ov-b'), blend = $('#cmp-ov-blend'), mix = $('#cmp-ov-mix');
-  const paintOv = () => { ovB.style.mixBlendMode = blend.checked ? 'difference' : 'normal'; ovB.style.opacity = blend.checked ? 1 : mix.value / 100; mix.disabled = blend.checked; };
-  blend.addEventListener('change', paintOv); mix.addEventListener('input', paintOv);
+  /* ── spot the difference: one marked page, pixels that cancel out to black, or a fade ── */
+  const mix = $('#cmp-ov-mix');
+  const NOTES = { marked: 'Red and struck through: only in A. Green: only in B. Yellow: the style changed.', pixels: 'Black is the same, bright is different. When text moves, use Marked changes.', fade: 'Slide from A to B.' };
+  function paintOv() {
+    frames.oa.style.visibility = mode === 'marked' ? 'hidden' : ''; // not display:none, its words still need a layout
+    frames.ob.style.pointerEvents = mode === 'marked' ? 'auto' : '';
+    frames.ob.style.mixBlendMode = mode === 'pixels' ? 'difference' : 'normal';
+    frames.ob.style.opacity = mode === 'fade' ? mix.value / 100 : 1;
+    $('#cmp-ov-fade').hidden = mode !== 'fade';
+    $('#cmp-ov-note').textContent = NOTES[mode];
+    $$('#cmp-ov-mode button').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === mode));
+  }
+  $$('#cmp-ov-mode button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; paintOv(); load('oa'); load('ob'); S.track('compare_overlay', { name: mode }); }));
+  mix.addEventListener('input', paintOv);
   paintOv();
 
   let timer;
@@ -206,7 +384,10 @@
     cmp.hidden = v === 'diff' || v === 'overlay';
     const wasHidden = ov.hidden;
     ov.hidden = v !== 'overlay';
-    if (wasHidden && !ov.hidden) ['a', 'b'].forEach((x) => { $('#ov-' + x).srcdoc = page(eds[x].get()); });
+    if (wasHidden && !ov.hidden) { void ov.offsetHeight; load('oa'); load('ob'); } // lay the frames out first, or their new pages start without a size
+    cur = -1; paintStatus(); paintPos();
+    $('#cmp-mark').closest('label').hidden = v === 'diff' || v === 'overlay';
+    $('#cmp-ws').closest('label').hidden = inOutputs();
     Object.values(eds).forEach((e) => e.cm && e.cm.refresh());
     S.track('compare_view', { name: b.dataset.view });
   }));

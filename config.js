@@ -53,8 +53,8 @@ window.SARAL_CONFIG = {
     // (minimum 30) while the visitor is active, at most `max` times per page view.
     // Set refresh: false to turn it off.
     refresh: { every: 60, max: 20 },
-    // extra ad scripts that need no slot, such as an Adsterra Social Bar or Popunder:
-    // paste the src URL of their <script> tag here, for example 'https://bauval.org/xx/yy/zz.js'
+    // extra ad scripts that need no slot, such as an Adsterra Social Bar: paste the https src URL of their
+    // <script> tag. These run with full access to the page, so add only scripts from a network you trust.
     scripts: [],
   },
 };

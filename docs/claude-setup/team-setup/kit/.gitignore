@@ -1,0 +1,21 @@
+# --- AI kit: personal / machine-local files only ---
+# Keep .agents/, .claude/ (shared parts), .cursor/rules/, and docs/ committed.
+.claude/settings.local.json
+CLAUDE.local.md
+.cursor/plans/
+
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Add your stack's ignores below (node_modules/, build/, .dart_tool/, target/, __pycache__/, ...)

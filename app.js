@@ -174,6 +174,7 @@
     clearLogs();
     const next = document.createElement('iframe'); // a fresh frame each run stops old timers and loops
     next.title = 'Preview';
+    // no allow-same-origin: the code cannot reach this site's storage or login. alert(), forms and new tabs must work.
     next.setAttribute('sandbox', 'allow-scripts allow-modals allow-forms allow-popups');
     next.srcdoc = buildDoc(true);
     if (frame) frame.replaceWith(next); else box.prepend(next);

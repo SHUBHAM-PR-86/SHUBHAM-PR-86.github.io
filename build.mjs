@@ -315,7 +315,7 @@ ${TOOLS.map(([, slug, t, d]) => `      <a class="card" href="/tools/${slug}/"><s
         <button class="is-on" data-view="both" type="button">Code and output</button>
         <button data-view="out" type="button">Outputs only</button>
         <button data-view="diff" type="button">Changed lines</button>
-        <button data-view="overlay" type="button" title="Put B on top of A: everything that looks different lights up">Spot the difference</button>
+        <button data-view="overlay" type="button" title="One page with every change marked: removed text struck through, new text in green">Spot the difference</button>
       </div>
       <div class="seg" role="group" aria-label="Preview size" id="cmp-size">
         <button class="is-on" data-w="" type="button">Full</button>
@@ -330,6 +330,7 @@ ${TOOLS.map(([, slug, t, d]) => `      <a class="card" href="/tools/${slug}/"><s
     <div class="cmp-info">
       <p class="status" id="cmp-status" role="status"></p>
       <span class="grow"></span>
+      <label class="toggle" title="Colour the changed words inside the outputs"><input type="checkbox" id="cmp-mark"> Mark changes in outputs</label>
       <label class="toggle" title="Treat lines as the same when only spaces or indentation differ"><input type="checkbox" id="cmp-ws"> Ignore spaces</label>
       <div class="cmp-nav" role="group" aria-label="Go to a change">
         <button type="button" id="cmp-prev" title="Previous change (Alt+↑)" aria-label="Previous change">↑</button>
@@ -338,10 +339,16 @@ ${TOOLS.map(([, slug, t, d]) => `      <a class="card" href="/tools/${slug}/"><s
       </div>
     </div>
     <div class="cmp-overlay" id="cmp-overlay" hidden>
-      <div class="cmp-ov-bar"><span>Black means the same. Anything bright is different.</span><span class="grow"></span>
-        <label class="toggle"><input type="checkbox" id="cmp-ov-blend" checked> Highlight differences</label>
-        <label class="toggle">A <input type="range" id="cmp-ov-mix" min="0" max="100" value="100" aria-label="How much of B to show"> B</label></div>
-      <div class="cmp-ov-stage"><iframe id="ov-a" title="Output of A" sandbox="allow-scripts allow-forms"></iframe><iframe id="ov-b" title="Output of B" sandbox="allow-scripts allow-forms"></iframe></div>
+      <div class="cmp-ov-bar">
+        <div class="seg" role="group" aria-label="How to show the difference" id="cmp-ov-mode">
+          <button class="is-on" data-mode="marked" type="button">Marked changes</button>
+          <button data-mode="pixels" type="button" title="B drawn over A: the same pixels turn black">Pixels</button>
+          <button data-mode="fade" type="button" title="Slide between A and B">Fade</button>
+        </div>
+        <span class="cmp-legend" id="cmp-ov-note"></span><span class="grow"></span>
+        <label class="toggle" id="cmp-ov-fade" hidden>A <input type="range" id="cmp-ov-mix" min="0" max="100" value="50" aria-label="How much of B to show"> B</label>
+      </div>
+      <div class="cmp-ov-stage"><iframe id="ov-a" title="Output of A" sandbox="allow-scripts"></iframe><iframe id="ov-b" title="Output of B" sandbox="allow-scripts"></iframe></div>
     </div>
     <div class="cmp" id="cmp" data-view="both">
 ${['a', 'b'].map((x) => `      <section class="cmp-side" aria-label="Code ${x.toUpperCase()}">
@@ -356,7 +363,7 @@ ${['a', 'b'].map((x) => `      <section class="cmp-side" aria-label="Code ${x.to
       <li>Paste the first version in <strong>A</strong> and the second in <strong>B</strong>. A full page with <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code> works too.</li>
       <li>Both outputs update as you type. Lines that differ are coloured: red in A, green in B, and the exact words that changed are marked darker.</li>
       <li>Use the <strong>↑ ↓</strong> buttons to jump from one change to the next. Tick <strong>Ignore spaces</strong> when only the indentation is different.</li>
-      <li>Choose <strong>Changed lines</strong> to read only the differences, <strong>Outputs only</strong> to compare the pages large, or <strong>Spot the difference</strong> to lay B over A: what is the same turns black and what changed lights up.</li>
+      <li>The changed words are coloured inside the outputs too: red in A, green in B, and yellow where only the style changed. Choose <strong>Outputs only</strong> to see them large, <strong>Changed lines</strong> to read the code differences, or <strong>Spot the difference</strong> for one page with removed text struck through and new text in green.</li>
       <li>Press <strong>Open A in the editor</strong> or <strong>Open B in the editor</strong> to keep working on the one you picked. It opens as a new project, so your current code is safe.</li>
     </ol>`,
     scripts: `<script src="${CM}/codemirror.min.js"></script>
@@ -458,6 +465,7 @@ Allow: /
 Disallow: /docs/
 Disallow: /tests/
 Disallow: /CLAUDE.md
+Disallow: /AGENTS.md
 
 Sitemap: ${SITE}/sitemap.xml
 `);
