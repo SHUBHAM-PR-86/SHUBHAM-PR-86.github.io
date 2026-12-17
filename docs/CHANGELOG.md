@@ -2,6 +2,9 @@
 
 Newest first. One line per change.
 
+## 2026-12-17
+- Google sign-in, cloud sync of history and projects, and the blog switched on (Firestore rules and index published).
+
 ## 2026-12-16
 - Output panel: Custom size with draggable edges, zoom 25–150%, full screen, output below the code, console height drag; all remembered.
 - Break popup replaces the plain popup ad: a friendly tip ("close your eyes", "look far away"…) with a 5 s countdown and the ad below.

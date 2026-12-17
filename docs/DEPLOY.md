@@ -18,7 +18,7 @@
 Project `saralpad` on the free Spark plan. Done: web app created, Google sign-in on, authorised
 domain added, Firestore created (production mode).
 
-**Still to do (owner, in the Firebase console):**
+Rules and the posts index were published on 2026-12-17 and Firebase is on. To change the rules later:
 1. Firestore Database → Rules: paste the whole `firestore.rules` file → Publish.
 2. Firestore Database → Indexes → Composite → Create index: collection `posts`, fields `status` Ascending,
    `publishedAt` Descending, query scope Collection → Create (takes a few minutes).

@@ -2,18 +2,14 @@
 window.SARAL_CONFIG = {
   /* Accounts, synced history and projects, and the blog stay hidden until `firebase` holds the
      web app config from the Firebase console (Project settings → Your apps). */
-  // OFF until firestore.rules is published and the posts index exists (docs/DEPLOY.md, "Firebase").
-  // To switch on: delete the `firebase: null,` line, remove the // in front of the block below,
-  // run `node build.mjs`, commit and push.
-  firebase: null,
-  // firebase: {
-  //   apiKey: 'AIzaSyAgaUuheeOVA91Kge3avVUhd07dus_o_eU',
-  //   authDomain: 'saralpad.firebaseapp.com',
-  //   projectId: 'saralpad',
-  //   storageBucket: 'saralpad.firebasestorage.app',
-  //   messagingSenderId: '240487725315',
-  //   appId: '1:240487725315:web:10f1d16397ed1d4faa1136',
-  // },
+  firebase: {
+    apiKey: 'AIzaSyAgaUuheeOVA91Kge3avVUhd07dus_o_eU',
+    authDomain: 'saralpad.firebaseapp.com',
+    projectId: 'saralpad',
+    storageBucket: 'saralpad.firebasestorage.app',
+    messagingSenderId: '240487725315',
+    appId: '1:240487725315:web:10f1d16397ed1d4faa1136',
+  },
 
   /* Visitor numbers and feature use. Both are free. Leave '' to keep one off.
      ga4:     Google Analytics 4 measurement ID, looks like 'G-XXXXXXXXXX'

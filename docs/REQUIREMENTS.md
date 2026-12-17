@@ -13,7 +13,7 @@ Every request from the owner, with status. ✅ done · 🟡 waiting on the owner
 | 6 | Folder structure, download/save project, sync | ✅ projects, zip, folder import and live folder sync, cloud sync when signed in |
 | 7 | Which ad network pays best | ✅ advice given; using Adsterra |
 | 8 | Popup ad skippable after a few seconds, 2 top ads, fixed footer ad | ✅ |
-| 9 | Medium-like blog per account | 🟡 built; goes live after Firestore rules are published |
+| 9 | Medium-like blog per account | ✅ live since 2026-12-17 |
 | 10 | Easy search | ✅ Ctrl+K palette |
 | 11 | Refresh button; Pro subscription later | ✅ refresh · ⏳ Pro |
 | 12 | Good UI/UX | ✅ ongoing |
