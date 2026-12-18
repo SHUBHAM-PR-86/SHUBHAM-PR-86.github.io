@@ -21,5 +21,5 @@ https://saralpad.revastechnologies.com, from branch `main`. Accounts (Google sig
 ## Last session (2026-12-18)
 Blog posts are static pages now (AI tools and search can read them), new blog look and reading page, smaller
 break popup, sharp preview zoom. Plan: `docs/plan/2026-12-18-blog-static-pages-and-polish.md`, decision 0003.
-**Not pushed yet**: waiting for the owner's "live kar do". After the push: check the post address with `curl`,
-and that the "Blog pages" Action runs (first run can be started by hand).
+Pushed live on 2026-12-18 (f51b7d7): the post page answers 200 with its headings and table, and the
+"Blog pages" Action ran once by hand with success (no change to commit). Not seen yet: the Action committing a new post.
