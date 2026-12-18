@@ -2,6 +2,15 @@
 
 Newest first. One line per change.
 
+## 2026-12-18
+- Blog: every published post is now a real page (`/blog/<title>-<id>/`) that AI tools and search engines read without JavaScript, with article data for search, a feed (`/blog/feed.xml`), `llms.txt` and post addresses in the sitemap. An hourly GitHub Action builds pages for new posts.
+- Blog: new look (hero, colour cards, lead post) and a reading page built for comfort: serif text, contents list, progress line, minutes left, end card, next posts, copy button on code.
+- Blog: pasted plain text gets its headings, bold labels and tab tables back; pasting rich text into the editor keeps headings, lists, links and tables; a Table button in the toolbar.
+- Blog: Markdown is rendered by our own `blog-md.js` (escapes everything first); marked and DOMPurify are gone (decision 0003).
+- Break popup is smaller (340px wide, compact text).
+- Preview zoom uses CSS `zoom`, so text stays sharp at 25–150%.
+- New `404.html`; it also sends old addresses of renamed posts to the post.
+
 ## 2026-12-17
 - Compare: changed words are marked inside both outputs (red, green, yellow for style); "Spot the difference" is now one merged page, with Pixels and Fade as extra views; ↑↓ jumps through output changes.
 - Preview sandbox: alerts, forms and new tabs work; site storage stays out of reach. Banner ads keep the proven loader.

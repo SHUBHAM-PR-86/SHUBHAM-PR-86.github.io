@@ -1,0 +1,35 @@
+# SaralPad
+
+> SaralPad is a free online code editor and compiler that runs in the browser. Write and run HTML, CSS, JavaScript, Python, Java, Dart, C and C++ with no install and no sign-up. It also has developer tools, a page to compare two HTML outputs, and a community blog.
+
+## Editors and compilers
+- [HTML, CSS and JavaScript editor](https://saralpad.revastechnologies.com/): live preview, console, templates, projects and share links
+- [Online Python compiler](https://saralpad.revastechnologies.com/python/)
+- [Online Java compiler](https://saralpad.revastechnologies.com/java/)
+- [Online Dart compiler](https://saralpad.revastechnologies.com/dart/)
+- [Online C compiler](https://saralpad.revastechnologies.com/c/)
+- [Online C++ compiler](https://saralpad.revastechnologies.com/cpp/)
+- [Compare two HTML codes](https://saralpad.revastechnologies.com/compare/): shows what changed in the code and in the output
+
+## Developer tools
+- [JSON Formatter and Validator](https://saralpad.revastechnologies.com/tools/json-formatter/): Free online JSON formatter and validator. Paste JSON to format it with indentation, minify it, or find the exact line of a mistake. Runs in your browser.
+- [Remove Extra Spaces](https://saralpad.revastechnologies.com/tools/remove-extra-spaces/): Remove extra spaces, tabs and blank lines from text or code in one click, and keep the normal single space between words. Free and private: it runs in your browser.
+- [Text Compare](https://saralpad.revastechnologies.com/tools/text-compare/): Paste two versions of text or code and see which lines were added or removed, highlighted line by line. Free online diff checker.
+- [Regex Tester](https://saralpad.revastechnologies.com/tools/regex-tester/): Try a JavaScript regular expression on your own text and see every match and group highlighted as you type. Free online regex tester.
+- [Base64 Encode and Decode online](https://saralpad.revastechnologies.com/tools/base64/): Encode text to Base64 or decode Base64 back to text. Works with Hindi, Gujarati and any other language, and emoji. Free and private.
+- [URL Encode and Decode online](https://saralpad.revastechnologies.com/tools/url-encode/): Make text safe for a link with URL encoding, decode an encoded link, and see every query parameter of a URL listed. Free online tool.
+- [Colour Converter and Contrast Checker](https://saralpad.revastechnologies.com/tools/color-contrast/): Convert colours between HEX, RGB and HSL, and check whether text is readable on a background with the WCAG contrast ratio. Free online tool.
+- [Unix Timestamp Converter](https://saralpad.revastechnologies.com/tools/timestamp/): Turn a Unix timestamp in seconds or milliseconds into a readable date, or a date into a timestamp, in your time zone and UTC. Free online tool.
+- [Hash Generator](https://saralpad.revastechnologies.com/tools/hash-generator/): Get the SHA-256, SHA-1 and SHA-512 hash of any text instantly. The text never leaves your browser. Free online hash generator.
+- [UUID and Strong Password Generator online](https://saralpad.revastechnologies.com/tools/uuid-password/): Make random UUIDs (v4) and strong passwords of any length, with or without symbols. Generated on your device. Free online tool.
+- [Word and Character Counter, Case Converter](https://saralpad.revastechnologies.com/tools/text-case/): Count words, characters and lines, and change text to UPPER, lower, Title Case, camelCase, PascalCase, snake_case or kebab-case. Free online tool.
+- [JWT Decoder](https://saralpad.revastechnologies.com/tools/jwt-decoder/): Decode a JSON Web Token to read its header and payload and see when it expires. The token never leaves your browser. Free online JWT decoder.
+- [px to rem Converter and Number Base Converter](https://saralpad.revastechnologies.com/tools/px-rem/): Convert px to rem for CSS with any root size, and numbers between decimal, binary, hex and octal. Free online tool.
+
+## Blog posts
+Every post is a plain HTML page. The full text is also in the feed: https://saralpad.revastechnologies.com/blog/feed.xml
+- [Why You Understand English but Can't Speak It (And How to Fix It)](https://saralpad.revastechnologies.com/blog/why-you-understand-english-but-cant-speak-it-and-how-to-fix-sIV0m26A95jEOecUz0zq/): A simple 5-minute daily routine for people who can read English but freeze when they have to talk. (by shubham prajapati, 17 Dec 2026)
+
+## About
+- [About and contact](https://saralpad.revastechnologies.com/about.html)
+- [Privacy policy](https://saralpad.revastechnologies.com/privacy.html)

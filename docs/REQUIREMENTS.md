@@ -36,6 +36,10 @@ Every request from the owner, with status. ✅ done · 🟡 waiting on the owner
 | Request | Status |
 |---|---|
 | Polish the website compare UI and break-ad dialog text/font | ✅ clearer compare controls and responsive break dialog |
+| Smaller, nicer break popup on the editor page | ✅ 340px wide, compact (2026-12-18) |
+| Text stays sharp when the preview is zoomed | ✅ CSS zoom (2026-12-18) |
+| Blog readable by AI tools and search without JavaScript | ✅ static page per post, feed, llms.txt, sitemap (decision 0003); goes live with the next push |
+| Blog looks good and is pleasant to read | ✅ new list and reading page (2026-12-18) |
 | Show the changes inside the compared outputs; overlay text was garbled | ✅ changed words marked in both outputs, merged "Marked changes" view, resizable |
 | Safety: no hacking or misuse | ✅ visitor code is sealed off from site storage and login; ads run in the page (decision 0002) |
 | Set up the AI starter kit so a long project stays cheap in tokens | ✅ `AGENTS.md` + `docs/memory`, `docs/plan`, `docs/decisions`, `docs/project` |

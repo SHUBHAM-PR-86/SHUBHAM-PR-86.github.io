@@ -184,6 +184,18 @@
     runHooks.forEach((fn) => fn());
   }
 
+  // CSS zoom draws the page again at the new size, so its text stays sharp; transform only stretches a
+  // picture of the page, which blurs text. Use zoom where it also zooms the page inside a frame.
+  const sharpZoom = (() => {
+    try {
+      const probe = document.createElement('iframe');
+      probe.style.cssText = 'position:absolute;visibility:hidden;border:0;width:100px;height:10px;zoom:2';
+      document.body.append(probe);
+      const yes = probe.contentWindow.innerWidth === 100 && Math.round(probe.getBoundingClientRect().width) === 200;
+      probe.remove();
+      return yes;
+    } catch { return false; }
+  })();
   // logical size = the page's viewport; the box shows it scaled by the zoom
   function frameSize() {
     const framed = !!(view.w || view.h), pad = framed ? 28 : 0, z = view.zoom;
@@ -197,7 +209,8 @@
     box.style.width = W * z + 'px'; box.style.height = H * z + 'px';
     if (frame) {
       frame.style.width = W + 'px'; frame.style.height = H + 'px';
-      frame.style.transform = z === 1 ? '' : 'scale(' + z + ')';
+      if (sharpZoom) frame.style.zoom = z === 1 ? '' : z;
+      else frame.style.transform = z === 1 ? '' : 'scale(' + z + ')';
     }
     showSize();
   }

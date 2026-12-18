@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-18_
 
 ## Live
 https://saralpad.revastechnologies.com, from branch `main`. Accounts (Google sign-in), cloud sync and the blog are ON since 2026-12-17.
@@ -14,8 +14,12 @@ https://saralpad.revastechnologies.com, from branch `main`. Accounts (Google sig
 - Pro subscription.
 
 ## Watch
+- The hourly "Blog pages" Action (`.github/workflows/blog.yml`) commits to `main`. If it fails, see `docs/DEPLOY.md`.
 - Ad auto-refresh is on (`ads.refresh`). If Adsterra complains, set `refresh: false`.
 - The break popup shows at most every 5 minutes (`ads.popup.every`). Raise it if visitors find it too frequent.
 
-## Last session (2026-12-17)
-Firebase switched on. Then finished and pushed live the owner's requests from a Copilot chat: see `docs/plan/2026-12-17-compare-marks-and-ads.md`.
+## Last session (2026-12-18)
+Blog posts are static pages now (AI tools and search can read them), new blog look and reading page, smaller
+break popup, sharp preview zoom. Plan: `docs/plan/2026-12-18-blog-static-pages-and-polish.md`, decision 0003.
+**Not pushed yet**: waiting for the owner's "live kar do". After the push: check the post address with `curl`,
+and that the "Blog pages" Action runs (first run can be started by hand).

@@ -1,0 +1,39 @@
+name: Blog pages
+
+# Posts are written on the site and saved in Firestore. This job turns new, changed and deleted
+# posts into real HTML pages (node build.mjs), so search engines and AI tools can read them.
+# It commits the pages to main and asks GitHub Pages to publish them.
+on:
+  schedule:
+    - cron: '17 * * * *' # once an hour
+  workflow_dispatch: # or by hand: Actions → Blog pages → Run workflow
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: blog-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the pages
+        run: node build.mjs
+      - name: Commit and publish when the posts changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A blog
+          if git diff --cached --quiet; then echo "No change in the posts."; exit 0; fi
+          git add sitemap.xml llms.txt
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update blog pages"
+          git push
+          # a push made by this job does not start a Pages build by itself, so ask for one
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

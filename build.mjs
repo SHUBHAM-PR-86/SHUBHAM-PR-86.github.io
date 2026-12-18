@@ -2,7 +2,7 @@
 // Run: node build.mjs
 // index.html (the web editor), about.html and privacy.html are written by hand; this script keeps
 // their site address in step with SITE.
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
 
 const file = (f) => new URL(f, import.meta.url);
 // The site address. Put your own domain or subdomain (for example saralpad.example.com) in a file
@@ -41,7 +41,7 @@ const AD_CONTENT = `<!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads
 const AD_SIDE = `<!-- ═══ AD SLOT 4: side 160x600, wide screens only (config.js: ads.slots.side) ═══ -->
     <aside class="ad-slot" id="ad-side" data-ad="side" data-label="Ad · side 160×600"></aside>`;
 
-const head = ({ title, desc, path, editor, extra = '', ld = [] }) => `<!DOCTYPE html>
+const head = ({ title, desc, path, editor, extra = '', ld = [], type = 'website', image = '' }) => `<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
@@ -50,18 +50,16 @@ const head = ({ title, desc, path, editor, extra = '', ld = [] }) => `<!DOCTYPE 
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${SITE}${path}">
 <meta name="theme-color" content="#0f1117">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${type}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${SITE}${path}">
 <meta property="og:site_name" content="SaralPad">
-<meta property="og:image" content="${SITE}/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="${image || SITE + '/og.png'}">${image ? '' : '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">'}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${desc}">
-<meta name="twitter:image" content="${SITE}/og.png">
+<meta name="twitter:image" content="${image || SITE + '/og.png'}">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -70,7 +68,7 @@ const head = ({ title, desc, path, editor, extra = '', ld = [] }) => `<!DOCTYPE 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 ${editor ? `<link rel="stylesheet" href="${CM}/codemirror.min.css">\n<link rel="stylesheet" href="${CM}/addon/hint/show-hint.min.css">\n` : ''}<link rel="stylesheet" href="/style.css">
-${ld.map((x) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...x })}</script>\n`).join('')}${extra}<script src="/config.js"></script>
+${ld.map((x) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...x }).replace(/</g, '\\u003c')}</script>\n`).join('')}${extra}<script src="/config.js"></script>
 <script src="/site.js"></script>
 </head>`;
 
@@ -236,7 +234,7 @@ ${l.mode.map((m) => `<script src="${CM}/mode/${m}.min.js"></script>`).join('\n')
 `;
 
 /* ── content pages (tools, history, blog) ── */
-const contentPage = ({ title, desc, path, extra, main, scripts, page, ld, editor, wide }) => `${head({ title, desc, path, extra, ld, editor })}
+const contentPage = ({ title, desc, path, extra, main, scripts, page, ld, editor, wide, type, image }) => `${head({ title, desc, path, extra, ld, editor, type, image })}
 <body data-page="${page}">
 
 <header class="bar">
@@ -287,6 +285,115 @@ const toolsLayout = `    <div class="tools">
       <nav class="tool-nav" id="tool-nav" aria-label="Tools"></nav>
       <section class="tool-panel" id="tool-panel"></section>
     </div>`;
+
+/* ── blog: every published post becomes a real page, so search engines and AI tools can read it ──
+   Posts live in Firestore and published ones are public, so the build reads them without a login.
+   The answer is kept in blog/posts.json; when the network is down the build uses that copy. */
+await import('./blog-md.js');
+const MD = globalThis.SaralMd;
+const { esc } = MD;
+const PROJECT = (/projectId:\s*'([^']+)'/.exec(readFileSync(file('config.js'), 'utf8')) || [])[1];
+async function loadPosts() {
+  const copy = file('blog/posts.json');
+  const cached = () => (existsSync(copy) ? JSON.parse(readFileSync(copy, 'utf8')) : []);
+  if (!BLOG_ON || !PROJECT) return [];
+  if (process.env.SARAL_OFFLINE) return cached();
+  try {
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId: 'posts' }],
+        where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'published' } } },
+        orderBy: [{ field: { fieldPath: 'publishedAt' }, direction: 'DESCENDING' }],
+        limit: 500,
+      } }),
+    });
+    const rows = await res.json();
+    if (!res.ok || !Array.isArray(rows) || rows.some((r) => r.error)) throw new Error('HTTP ' + res.status);
+    const str = (v) => (v && v.stringValue) || '';
+    const time = (v) => (v && v.timestampValue ? Date.parse(v.timestampValue) : 0);
+    const posts = rows.filter((r) => r.document).map(({ document: d }) => {
+      const f = d.fields || {};
+      return {
+        id: d.name.split('/').pop(), uid: str(f.uid), title: str(f.title).trim(), subtitle: str(f.subtitle).trim(), cover: MD.safeUrl(str(f.cover)),
+        tags: ((f.tags && f.tags.arrayValue && f.tags.arrayValue.values) || []).map(str).filter(Boolean).slice(0, 5),
+        author: str(f.author) || 'SaralPad user', photo: MD.safeUrl(str(f.photo)),
+        publishedAt: time(f.publishedAt) || time(f.createdAt), updatedAt: time(f.updatedAt) || time(f.publishedAt), body: str(f.body),
+      };
+    }).filter((p) => /^[A-Za-z0-9_-]{6,40}$/.test(p.id) && p.title && p.body); // the id becomes a folder name
+    mkdirSync(file('blog/'), { recursive: true });
+    writeFileSync(copy, JSON.stringify(posts, null, 1) + '\n');
+    return posts;
+  } catch (e) {
+    console.warn('Could not read the posts (' + e.message + '). Using the copy in blog/posts.json.');
+    return cached();
+  }
+}
+const POSTS = await loadPosts();
+const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const excerpt = (p) => (p.subtitle || MD.plain(p.body)).slice(0, 160);
+const avatar = (photo, name) => (photo ? `<img class="avatar" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<span class="avatar">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`);
+// the same markup as card() and showPost() in blog.js, which repaint these with likes and responses
+const postCard = (p, lead) => `<a class="post-card${lead ? ' is-lead' : ''}" href="${MD.postPath(p)}" data-id="${p.id}">
+        <span class="post-art hue-${MD.hue(p.id)}">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<b>${esc(p.tags[0] ? '#' + p.tags[0] : 'SaralPad')}</b>`}</span>
+        <span class="post-text">
+          <small class="post-by">${esc(p.author)} · ${day(p.publishedAt)}</small>
+          <strong>${esc(p.title)}</strong>
+          <span class="post-sum">${esc(excerpt(p))}</span>
+          <small class="post-meta"><b>${MD.readMins(p.body)} min read</b>${p.tags.map((t) => `<i>${esc(t)}</i>`).join('')}<em>Read →</em></small>
+        </span>
+      </a>`;
+const blogTabs = `<div class="blog-top">
+        <nav class="seg blog-tabs" aria-label="Blog sections"><a href="/blog/" class="is-on" aria-current="page">Latest</a><a href="/blog/?saved">Reading list</a><a href="/blog/?mine">My posts</a></nav>
+        <a class="btn primary" href="/blog/?write">✎ Write</a>
+      </div>`;
+const BLOG_HERO = ['SaralPad blog', 'Learn one small thing today', 'Short posts by students and developers. Most take less than 5 minutes to read.'];
+const blogScripts = `<script>window.SARAL_POSTS=${JSON.stringify(Object.fromEntries(POSTS.map((p) => [p.id, MD.postPath(p)]))).replace(/</g, '\\u003c')};window.SARAL_BLOG_HERO=${JSON.stringify(BLOG_HERO)}</script>
+<script src="/blog-md.js"></script>
+<script src="/blog.js"></script>`;
+const feedLink = `<link rel="alternate" type="application/rss+xml" title="SaralPad blog" href="${SITE}/blog/feed.xml">\n`;
+const postPage = (p) => {
+  const { html, toc } = MD.render(p.body), path = MD.postPath(p), mins = MD.readMins(p.body);
+  const next = POSTS.filter((x) => x.id !== p.id).slice(0, 3);
+  return contentPage({
+    page: 'blog',
+    title: esc(p.title) + ' | SaralPad blog',
+    desc: esc(excerpt(p)),
+    path,
+    type: 'article',
+    image: p.cover ? esc(p.cover) : '',
+    extra: feedLink + `<meta property="article:published_time" content="${new Date(p.publishedAt).toISOString()}">\n<meta property="article:modified_time" content="${new Date(p.updatedAt).toISOString()}">\n<meta name="author" content="${esc(p.author)}">\n`,
+    ld: [
+      crumbs(['Blog', '/blog/'], [p.title, path]),
+      {
+        '@type': 'BlogPosting', headline: p.title, description: excerpt(p), url: SITE + path, mainEntityOfPage: SITE + path,
+        datePublished: new Date(p.publishedAt).toISOString(), dateModified: new Date(p.updatedAt).toISOString(),
+        author: { '@type': 'Person', name: p.author, url: `${SITE}/blog/?u=${p.uid}` },
+        publisher: { '@type': 'Organization', name: 'SaralPad', url: SITE, logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } },
+        image: p.cover || SITE + '/og.png', keywords: p.tags.join(', '), wordCount: MD.words(p.body), timeRequired: `PT${mins}M`, inLanguage: 'en',
+        articleBody: MD.plain(p.body),
+      },
+    ],
+    main: `    <div id="blog" data-post="${p.id}" data-updated="${p.updatedAt}">
+      <a class="back" href="/blog/">← All posts</a>
+      <article class="post">
+        <header class="post-head">
+          <h1>${esc(p.title)}</h1>
+          ${p.subtitle ? `<p class="lead">${esc(p.subtitle)}</p>` : ''}
+          <div class="byline">${avatar(p.photo, p.author)}<div><a href="/blog/?u=${esc(p.uid)}">${esc(p.author)}</a><small><time datetime="${new Date(p.publishedAt).toISOString()}">${day(p.publishedAt)}</time> · ${mins} min read</small></div></div>
+        </header>
+        <div class="post-actions"><button class="btn" type="button" disabled>♡ Like</button><button class="btn" type="button" disabled>🔖 Save</button><button class="btn" type="button" disabled>Share</button></div>
+        ${p.cover ? `<img class="post-cover" src="${esc(p.cover)}" alt="" referrerpolicy="no-referrer">` : ''}
+        ${toc.length > 2 ? `<nav class="toc" aria-label="In this post"><strong>In this post</strong><ol>${toc.map((t) => `<li class="lv${t.level}"><a href="#${t.id}">${esc(t.text)}</a></li>`).join('')}</ol></nav>` : ''}
+        <div class="post-body">
+${html}        </div>
+        <p class="post-tags">${p.tags.map((t) => `<a class="chip" href="/blog/?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</p>
+      </article>
+      ${next.length ? `<section class="read-next"><h2>Read next</h2><div class="post-list">\n      ${next.map((x) => postCard(x)).join('\n      ')}\n      </div></section>` : ''}
+    </div>`,
+    scripts: blogScripts,
+  });
+};
 
 const pages = {
   'tools/index.html': contentPage({
@@ -411,13 +518,45 @@ ${['a', 'b'].map((x) => `      <section class="cmp-side" aria-label="Code ${x.to
     title: 'SaralPad blog — coding posts by students and developers',
     desc: 'Read coding tips, small tutorials and notes written by students and developers on SaralPad, or sign in and write your own post.',
     path: '/blog/',
-    extra: BLOG_ON ? '' : '<meta name="robots" content="noindex">\n',
-    main: `    <div id="blog"><p class="dlg-note">Loading…</p></div>`,
-    scripts: `<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
-<script src="/blog.js"></script>`,
+    extra: BLOG_ON ? feedLink : '<meta name="robots" content="noindex">\n',
+    ld: [{ '@type': 'Blog', name: 'SaralPad blog', url: SITE + '/blog/', blogPost: POSTS.slice(0, 50).map((p) => ({ '@type': 'BlogPosting', headline: p.title, url: SITE + MD.postPath(p), datePublished: new Date(p.publishedAt).toISOString(), author: { '@type': 'Person', name: p.author } })) }],
+    main: `    <div id="blog">
+      <header class="blog-hero"><p class="eyebrow">${BLOG_HERO[0]}</p><h1>${BLOG_HERO[1]}</h1><p class="lead">${BLOG_HERO[2]}</p></header>
+      ${blogTabs}
+      <div class="post-list">
+      ${POSTS.length ? POSTS.map((p, i) => postCard(p, i === 0)).join('\n      ') : '<p class="dlg-note">No posts yet. Be the first to write one.</p>'}
+      </div>
+    </div>
+    <script>if (/[?&](p|write|edit|mine|saved|tag|u)\\b/.test(location.search)) document.getElementById('blog').innerHTML = '<p class="dlg-note">Loading…</p>';</script>`,
+    scripts: blogScripts,
+  }),
+  // GitHub Pages shows this for an address that does not exist. A post whose title changed has a new
+  // address: its old one ends in the same id, so send the reader to the post.
+  '404.html': contentPage({
+    page: 'none',
+    title: 'Page not found | SaralPad',
+    desc: 'This page does not exist on SaralPad.',
+    path: '/404.html',
+    extra: '<meta name="robots" content="noindex">\n',
+    main: `    <script>(function () { var m = /^\\/blog\\/(?:[a-z0-9-]*-)?([A-Za-z0-9_]{20})\\/?$/.exec(location.pathname); if (m) location.replace('/blog/?p=' + m[1]); })();</script>
+    <h1>Page not found</h1>
+    <p class="lead">This page does not exist, or it has moved.</p>
+    <p><a class="btn primary" href="/">Open the editor</a> <a class="btn" href="/tools/">Developer tools</a>${BLOG_ON ? ' <a class="btn" href="/blog/">Blog</a>' : ''}</p>`,
+    scripts: '',
   }),
 };
+POSTS.forEach((p) => { pages[MD.postPath(p).slice(1) + 'index.html'] = postPage(p); });
+// a post that was deleted, unpublished or renamed leaves its old folder behind: remove it
+if (existsSync(file('blog/'))) {
+  const keep = new Set(POSTS.map((p) => MD.postPath(p).split('/')[2]));
+  for (const d of readdirSync(file('blog/'), { withFileTypes: true })) {
+    const page = file(`blog/${d.name}/index.html`);
+    if (d.isDirectory() && !keep.has(d.name) && existsSync(page) && readFileSync(page, 'utf8').includes('<div id="blog" data-post="')) {
+      rmSync(file(`blog/${d.name}/`), { recursive: true });
+      console.log('removed', `blog/${d.name}/`);
+    }
+  }
+}
 TOOLS.forEach(([id, slug, title, desc]) => {
   const name = title.split(' — ')[0];
   pages[`tools/${slug}/index.html`] = contentPage({
@@ -439,7 +578,7 @@ ${toolsLayout.replace('<section class="tool-panel" id="tool-panel">', `<section 
 LANGS.forEach((l) => { pages[`${l.id}/index.html`] = langPage(l); });
 
 for (const [f, html] of Object.entries(pages)) {
-  mkdirSync(file(f.slice(0, f.lastIndexOf('/') + 1)), { recursive: true });
+  if (f.includes('/')) mkdirSync(file(f.slice(0, f.lastIndexOf('/') + 1)), { recursive: true });
   writeFileSync(file(f), html);
   console.log('wrote', f);
 }
@@ -455,9 +594,10 @@ if (OLD !== SITE) {
 
 /* ── sitemap, robots.txt and the app manifest ── */
 const urls = ['/', ...LANGS.map((l) => `/${l.id}/`), '/tools/', ...TOOLS.map((t) => `/tools/${t[1]}/`), '/compare/', ...(BLOG_ON ? ['/blog/'] : []), '/about.html', '/privacy.html'];
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 writeFileSync(file('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod>${u === '/' ? '<priority>1.0</priority>' : ''}</url>`).join('\n')}
+${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod>${u === '/' ? '<priority>1.0</priority>' : ''}</url>`).join('\n')}${POSTS.map((p) => `\n<url><loc>${SITE}${MD.postPath(p)}</loc><lastmod>${isoDay(p.updatedAt)}</lastmod></url>`).join('')}
 </urlset>
 `);
 writeFileSync(file('robots.txt'), `User-agent: *
@@ -468,6 +608,51 @@ Disallow: /CLAUDE.md
 Disallow: /AGENTS.md
 
 Sitemap: ${SITE}/sitemap.xml
+`);
+if (BLOG_ON) {
+  const cdata = (t) => '<![CDATA[' + t.replace(/]]>/g, ']]]]><![CDATA[>') + ']]>';
+  writeFileSync(file('blog/feed.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+<title>SaralPad blog</title>
+<link>${SITE}/blog/</link>
+<atom:link href="${SITE}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+<description>Short coding and learning posts by students and developers on SaralPad.</description>
+<language>en</language>
+${POSTS.slice(0, 50).map((p) => `<item>
+<title>${esc(p.title)}</title>
+<link>${SITE}${MD.postPath(p)}</link>
+<guid isPermaLink="false">saralpad-post-${p.id}</guid>
+<pubDate>${new Date(p.publishedAt).toUTCString()}</pubDate>
+<dc:creator>${esc(p.author)}</dc:creator>
+${p.tags.map((t) => `<category>${esc(t)}</category>`).join('')}
+<description>${esc(excerpt(p))}</description>
+<content:encoded>${cdata(MD.render(p.body).html)}</content:encoded>
+</item>`).join('\n')}
+</channel>
+</rss>
+`);
+}
+// llms.txt: a plain map of the site for AI assistants (llmstxt.org)
+writeFileSync(file('llms.txt'), `# SaralPad
+
+> SaralPad is a free online code editor and compiler that runs in the browser. Write and run HTML, CSS, JavaScript, Python, Java, Dart, C and C++ with no install and no sign-up. It also has developer tools, a page to compare two HTML outputs, and a community blog.
+
+## Editors and compilers
+- [HTML, CSS and JavaScript editor](${SITE}/): live preview, console, templates, projects and share links
+${LANGS.map((l) => `- [Online ${l.name} compiler](${SITE}/${l.id}/)`).join('\n')}
+- [Compare two HTML codes](${SITE}/compare/): shows what changed in the code and in the output
+
+## Developer tools
+${TOOLS.map((t) => `- [${t[2].split(' — ')[0]}](${SITE}/tools/${t[1]}/): ${t[3]}`).join('\n')}
+${BLOG_ON ? `
+## Blog posts
+Every post is a plain HTML page. The full text is also in the feed: ${SITE}/blog/feed.xml
+${POSTS.map((p) => `- [${p.title.replace(/[\[\]]/g, '')}](${SITE}${MD.postPath(p)}): ${excerpt(p).replace(/\s+/g, ' ')} (by ${p.author}, ${day(p.publishedAt)})`).join('\n') || '- No posts yet.'}
+` : ''}
+## About
+- [About and contact](${SITE}/about.html)
+- [Privacy policy](${SITE}/privacy.html)
 `);
 writeFileSync(file('manifest.webmanifest'), JSON.stringify({
   name: 'SaralPad — online code editor and compiler',
@@ -484,4 +669,4 @@ writeFileSync(file('manifest.webmanifest'), JSON.stringify({
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
   ],
 }, null, 2) + '\n');
-console.log('wrote sitemap.xml, robots.txt, manifest.webmanifest for', SITE);
+console.log('wrote sitemap.xml, robots.txt, llms.txt, manifest.webmanifest' + (BLOG_ON ? ', blog/feed.xml (' + POSTS.length + ' posts)' : '') + ' for', SITE);

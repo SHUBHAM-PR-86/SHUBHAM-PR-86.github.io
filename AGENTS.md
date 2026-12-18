@@ -9,7 +9,7 @@ Tool-specific files (`CLAUDE.md`, `.cursor/rules/`, `.agents/rules/`) only point
 
 - **Name:** SaralPad, https://saralpad.revastechnologies.com
 - **Type:** web (static site), free online code editor and developer tools
-- **Stack:** plain HTML/CSS/JS, no framework, no npm install; `build.mjs` (Node) generates pages; CodeMirror from cdnjs; Firebase (Google sign-in, Firestore); GitHub Pages from branch `main`
+- **Stack:** plain HTML/CSS/JS, no framework, no npm install; `build.mjs` (Node) generates pages, one per blog post too; CodeMirror from cdnjs; Firebase (Google sign-in, Firestore); GitHub Pages from branch `main`
 - **Owner:** a founder, not a programmer. Reply in Hinglish, short, step by step, click by click for anything they do themselves. The AI is the whole team: developer, project manager, tester, deployer. Never ask for passwords or account access.
 - **Details:** `docs/STATUS.md` (state and queue, read every session), `docs/REQUIREMENTS.md`, `docs/project/*.md`, `docs/DEPLOY.md`, `docs/TESTING.md`
 
@@ -22,7 +22,7 @@ Tool-specific files (`CLAUDE.md`, `.cursor/rules/`, `.agents/rules/`) only point
 
 ### Token rules
 - Start with `docs/memory/MEMORY.md` and `docs/STATUS.md` only. No repo scan: `grep -n`, then read 30–80 lines.
-- Never read generated files: `python/ java/ dart/ c/ cpp/ tools/*/ compare/ history/ blog/index.html sitemap.xml robots.txt manifest.webmanifest`. Edit `build.mjs`, then build.
+- Never read generated files: `python/ java/ dart/ c/ cpp/ tools/*/ compare/ history/ blog/ 404.html llms.txt sitemap.xml robots.txt manifest.webmanifest`. Edit `build.mjs`, then build.
 - Never read whole: `app.js site.js compare.js style.css build.mjs index.html`.
 - Small edits; no re-reading after an edit; screenshots only for visual changes; no subagents unless work is truly parallel.
 

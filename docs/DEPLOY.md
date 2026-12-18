@@ -7,6 +7,15 @@
 4. GitHub Pages rebuilds in about a minute. Check: `curl -sI https://saralpad.revastechnologies.com/ | head -1` gives 200.
    Pages status: `gh api repos/SHUBHAM-PR-86/SHUBHAM-PR-86.github.io/pages/builds/latest --jq .status`.
 
+## Blog pages (decision 0003)
+- `node build.mjs` reads the published posts and writes a page for each. Run it before a push so new posts are included.
+- `.github/workflows/blog.yml` does the same every hour on GitHub and commits `Update blog pages` to `main`.
+  So `git pull` before working: the remote may be ahead. Run it by hand: GitHub → Actions → Blog pages → Run workflow.
+- It needs Actions to be allowed for the repository (Settings → Actions → General). If the job cannot push,
+  set Settings → Actions → General → Workflow permissions → "Read and write permissions".
+- GitHub pauses scheduled jobs after 60 days without activity in the repository; a push or a manual run starts them again.
+- Check a post as an AI tool sees it: `curl -s <post address> | grep -c "<h2"` gives more than 0.
+
 ## Domain
 - `saralpad.revastechnologies.com`, set in the `CNAME` file and in GitHub → Settings → Pages (HTTPS enforced).
 - DNS for revastechnologies.com is on **Cloudflare** (nameservers `*.ns.cloudflare.com`), not Hostinger.

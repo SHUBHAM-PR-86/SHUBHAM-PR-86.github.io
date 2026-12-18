@@ -3,10 +3,14 @@
    writing, liking and responding need a signed-in account. */
 (function () {
   'use strict';
-  const S = window.Saral, { $, toast } = S;
+  const S = window.Saral, { $, toast } = S, M = window.SaralMd;
   const root = $('#blog');
   const params = new URLSearchParams(location.search);
   const link = (q) => '/blog/' + (q ? '?' + q : '') + (S.emulator ? (q ? '&' : '?') + 'emu' : '');
+  // posts that have their own page (written by build.mjs): id → address
+  const PAGES = S.emulator ? {} : window.SARAL_POSTS || {};
+  const postLink = (p) => PAGES[p.id] || link('p=' + p.id);
+  const staticId = root.dataset.post || '';
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -18,10 +22,8 @@
     kids.flat().forEach((c) => c != null && c !== false && el.append(c));
     return el;
   }
-  const when = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  const readMins = (md) => Math.max(1, Math.round(md.split(/\s+/).filter(Boolean).length / 200));
-  const plain = (md) => md.replace(/```[\s\S]*?```|<[^>]*>|!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*`>_~]/g, '').replace(/\s+/g, ' ').trim();
-  const safeUrl = (u) => (/^https:\/\/[^\s"'<>]+$/i.test(u || '') ? u : '');
+  const when = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const { readMins, plain, safeUrl } = M;
   const message = (text, ...more) => { root.textContent = ''; root.append(h('p', { class: 'lead' }, text), ...more); };
   const signInBtn = (text) => h('button', { class: 'btn primary', type: 'button', onclick: () => $('#account').click() }, text || 'Sign in with Google');
   const avatar = (photo, name) => (safeUrl(photo) ? h('img', { class: 'avatar', src: photo, alt: '', referrerpolicy: 'no-referrer', loading: 'lazy' }) : h('span', { class: 'avatar' }, (name || '?').trim().charAt(0).toUpperCase()));
@@ -29,23 +31,21 @@
     avatar(p.photo, p.author),
     h('div', {}, h('a', { href: link('u=' + p.uid) }, p.author), h('small', {}, (p.status === 'draft' ? 'Draft · changed ' + when(p.updatedAt) : when(p.publishedAt)) + ' · ' + readMins(p.body) + ' min read')));
 
-  /* posts are written by other people: turn Markdown into HTML, then strip anything unsafe */
+  /* posts are written by other people: blog-md.js escapes all their text and builds the tags itself */
   function render(md) {
     const box = h('div', { class: 'post-body' });
-    if (window.marked && window.DOMPurify) {
-      box.innerHTML = window.DOMPurify.sanitize(window.marked.parse(md, { breaks: true }), { FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe'], FORBID_ATTR: ['style'] });
-      box.querySelectorAll('a').forEach((a) => { a.target = '_blank'; a.rel = 'noopener nofollow ugc'; });
-      box.querySelectorAll('img').forEach((i) => { i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; });
-    } else box.textContent = md;
+    const out = M.render(md);
+    box.innerHTML = out.html;
+    box.toc = out.toc;
     return box;
   }
-  const card = (p) => h('a', { class: 'post-card' + (safeUrl(p.cover) ? ' has-cover' : ''), href: link('p=' + p.id) },
-    h('div', {},
-      h('small', { class: 'post-by' }, p.author, p.status === 'draft' ? h('i', { class: 'draft' }, 'Draft') : null),
+  const card = (p, lead) => h('a', { class: 'post-card' + (lead ? ' is-lead' : ''), href: postLink(p), 'data-id': p.id },
+    h('span', { class: 'post-art hue-' + M.hue(p.id) }, safeUrl(p.cover) ? h('img', { src: p.cover, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('b', {}, p.tags && p.tags[0] ? '#' + p.tags[0] : 'SaralPad')),
+    h('span', { class: 'post-text' },
+      h('small', { class: 'post-by' }, p.author + ' · ' + (p.status === 'draft' ? 'changed ' + when(p.updatedAt) : when(p.publishedAt)), p.status === 'draft' ? h('i', { class: 'draft' }, 'Draft') : null),
       h('strong', {}, p.title),
-      h('span', {}, p.subtitle || plain(p.body).slice(0, 160)),
-      h('small', {}, (p.status === 'draft' ? 'Changed ' + when(p.updatedAt) : when(p.publishedAt)) + ' · ' + readMins(p.body) + ' min read', (p.tags || []).map((t) => h('i', {}, t)))),
-    safeUrl(p.cover) ? h('img', { src: p.cover, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null);
+      h('span', { class: 'post-sum' }, p.subtitle || plain(p.body).slice(0, 160)),
+      h('small', { class: 'post-meta' }, h('b', {}, readMins(p.body) + ' min read'), (p.tags || []).map((t) => h('i', {}, t)), h('em', {}, 'Read →'))));
 
   function tabs(on) {
     const items = [['', 'Latest'], ['saved', 'Reading list'], ['mine', 'My posts']];
@@ -58,7 +58,10 @@
   async function showList() {
     const tag = params.get('tag'), author = params.get('u'), own = params.has('mine'), saved = params.has('saved');
     if ((own || saved) && !S.user) { root.textContent = ''; root.append(tabs(own ? 'mine' : 'saved'), h('p', { class: 'lead' }, own ? 'Sign in to see and write your posts.' : 'Sign in to keep posts in your reading list.'), signInBtn()); return; }
+    const plainList = !tag && !author && !own && !saved;
     const posts = saved ? await S.cloud.savedPosts() : await S.cloud.listPosts({ mine: own, tag, author });
+    // an empty answer while the page already lists posts means the database was not reached: keep the page
+    if (plainList && !posts.length && Object.keys(PAGES).length && $('.post-card', root)) return;
     root.textContent = '';
     if (author) {
       const a = (await S.cloud.getAuthor(author).catch(() => null)) || (posts[0] ? { name: posts[0].author, photo: posts[0].photo } : null);
@@ -74,6 +77,8 @@
         h('h2', {}, posts.length + ' post' + (posts.length === 1 ? '' : 's')));
       document.title = ((a && a.name) || 'Author') + ' — SaralPad blog';
     } else {
+      const hero = window.SARAL_BLOG_HERO;
+      if (plainList && hero) root.append(h('header', { class: 'blog-hero' }, h('p', { class: 'eyebrow' }, hero[0]), h('h1', {}, hero[1]), h('p', { class: 'lead' }, hero[2])));
       root.append(tabs(own ? 'mine' : saved ? 'saved' : ''));
       if (tag) { root.append(h('h1', {}, '#' + tag), h('a', { class: 'back', href: link('') }, '← All posts')); document.title = tag + ' posts — SaralPad blog'; }
     }
@@ -86,7 +91,7 @@
       const q = search.value.trim().toLowerCase();
       const hits = posts.filter((p) => !q || [p.title, p.subtitle, p.author, (p.tags || []).join(' '), p.body.slice(0, 2000)].join(' ').toLowerCase().includes(q));
       list.textContent = '';
-      if (hits.length) hits.forEach((p) => list.append(card(p)));
+      if (hits.length) hits.forEach((p, i) => list.append(card(p, plainList && !q && i === 0)));
       else list.append(h('p', { class: 'dlg-note' }, posts.length ? 'No post matches your search.' : own ? 'You have not written a post yet.' : saved ? 'Your reading list is empty. Press Save on a post to keep it here.' : 'No posts yet. Be the first to write one.'));
     };
     search.addEventListener('input', paint);
@@ -94,67 +99,125 @@
     if (!tag && !author && top.length) root.append(h('div', { class: 'chips' }, top.map((t) => h('a', { class: 'chip', href: link('tag=' + encodeURIComponent(t)) }, '#' + t))));
     root.append(list);
     paint();
-    S.search.add(() => posts.map((p) => ({ group: 'Blog posts', title: p.title, sub: p.author, href: link('p=' + p.id), keys: (p.tags || []).join(' ') })));
+    S.search.add(() => posts.map((p) => ({ group: 'Blog posts', title: p.title, sub: p.author, href: postLink(p), keys: (p.tags || []).join(' ') })));
+  }
+
+  /* ── reading comfort: a progress line, minutes left, the current part in the contents list.
+     Works on the static page too, before (or without) an answer from the database. ── */
+  let reading = null;
+  function readingAids() {
+    const body = $('.post-body', root);
+    if (!body) return;
+    const mins = readMins(body.textContent);
+    if (!reading) {
+      reading = { bar: h('div', { class: 'read-bar', 'aria-hidden': 'true' }, h('i', {})), left: h('div', { class: 'read-left', 'aria-hidden': 'true' }) };
+      document.body.append(reading.bar, reading.left);
+      const tick = () => {
+        const b = $('.post-body', root);
+        if (!b) { reading.bar.hidden = reading.left.hidden = true; return; }
+        const r = b.getBoundingClientRect(), span = Math.max(1, r.height - innerHeight * 0.6);
+        const done = Math.min(1, Math.max(0, (innerHeight * 0.4 - r.top) / span));
+        reading.bar.firstChild.style.transform = 'scaleX(' + done + ')';
+        const left = Math.ceil(reading.mins * (1 - done));
+        reading.left.textContent = done >= 1 ? 'Done ✓' : left + ' min left';
+        reading.left.classList.toggle('show', done > 0.03 && r.bottom > 0);
+        const heads = [...b.querySelectorAll('h2[id], h3[id], h4[id]')].filter((x) => x.getBoundingClientRect().top < innerHeight * 0.35);
+        const now = heads.length ? heads[heads.length - 1].id : '';
+        root.querySelectorAll('.toc a').forEach((a) => a.classList.toggle('is-on', a.getAttribute('href') === '#' + now));
+      };
+      let queued = false;
+      const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; tick(); }); } };
+      addEventListener('scroll', later, { passive: true });
+      addEventListener('resize', later);
+      reading.tick = tick;
+    }
+    reading.mins = mins;
+    reading.bar.hidden = reading.left.hidden = false;
+    reading.tick();
+    body.querySelectorAll('pre').forEach((pre) => {
+      if (pre.querySelector('.copy')) return;
+      pre.append(h('button', { class: 'btn small copy', type: 'button', onclick: async (e) => {
+        try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); e.target.textContent = 'Copied ✓'; setTimeout(() => { e.target.textContent = 'Copy'; }, 1500); } catch { toast('Could not copy'); }
+      } }, 'Copy'));
+    });
   }
 
   /* ── one post ── */
   async function showPost(id) {
     const p = await S.cloud.getPost(id);
-    if (!p) { message('This post does not exist, was deleted, or is a draft you cannot see.', h('a', { class: 'btn', href: link('') }, 'All posts')); return; }
+    if (!p) { message('This post does not exist, was deleted, or is a draft you cannot see.', h('a', { class: 'btn', href: link('') }, 'All posts')); if (reading) reading.tick(); return; }
     document.title = p.title + ' | SaralPad blog';
     const desc = document.querySelector('meta[name="description"]');
     if (desc) desc.content = (p.subtitle || plain(p.body)).slice(0, 160);
     const own = S.user && S.user.uid === p.uid;
-    const likeBtn = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false' }, '♡ Like');
-    const saveBtn = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false' }, '🔖 Save');
-    const shareBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
-      const url = location.origin + '/blog/?p=' + p.id;
-      if (navigator.share) { navigator.share({ title: p.title, url }).catch(() => {}); return; }
-      try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { prompt('Copy this link:', url); }
-    } }, 'Share');
+    const url = location.origin + (PAGES[p.id] || '/blog/?p=' + p.id);
     let liked = false, likes = 0, isSaved = false;
-    const paintLike = () => { likeBtn.textContent = (liked ? '♥' : '♡') + ' ' + (likes || 'Like'); likeBtn.setAttribute('aria-pressed', String(liked)); likeBtn.classList.toggle('on', liked); };
-    const paintSave = () => { saveBtn.textContent = isSaved ? '🔖 Saved' : '🔖 Save'; saveBtn.setAttribute('aria-pressed', String(isSaved)); saveBtn.classList.toggle('on', isSaved); };
-    likeBtn.onclick = async () => {
+    const likeBtns = [], saveBtns = [];
+    const paintLike = () => likeBtns.forEach((b) => { b.textContent = (liked ? '♥' : '♡') + ' ' + (likes || 'Like'); b.setAttribute('aria-pressed', String(liked)); b.classList.toggle('on', liked); });
+    const paintSave = () => saveBtns.forEach((b) => { b.textContent = isSaved ? '🔖 Saved' : '🔖 Save'; b.setAttribute('aria-pressed', String(isSaved)); b.classList.toggle('on', isSaved); });
+    const like = async (e) => {
       if (!S.user) { toast('Sign in to like posts'); return; }
       liked = !liked; likes += liked ? 1 : -1; paintLike();
+      if (liked) { e.currentTarget.classList.remove('pop'); void e.currentTarget.offsetWidth; e.currentTarget.classList.add('pop'); }
       try { await S.cloud.like(p.id, liked); S.track('blog_like'); } catch { liked = !liked; likes += liked ? 1 : -1; paintLike(); toast('Could not save your like'); }
     };
-    saveBtn.onclick = async () => {
+    const save = async () => {
       if (!S.user) { toast('Sign in to keep a reading list'); return; }
       isSaved = !isSaved; paintSave();
       try { await S.cloud.save(p, isSaved); toast(isSaved ? 'Added to your reading list' : 'Removed from your reading list'); } catch { isSaved = !isSaved; paintSave(); }
     };
-    if (p.status === 'published') {
-      S.cloud.likes(p.id).then((x) => { likes = x.count; liked = x.me; paintLike(); }).catch(() => {});
-      S.cloud.isSaved(p.id).then((x) => { isSaved = x; paintSave(); }).catch(() => {});
-    }
+    const share = async () => {
+      if (navigator.share) { navigator.share({ title: p.title, url }).catch(() => {}); return; }
+      try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { prompt('Copy this link:', url); }
+    };
+    // the same three buttons sit under the title and again at the end of the post
+    const buttons = () => {
+      const likeBtn = h('button', { class: 'btn like', type: 'button', 'aria-pressed': 'false', onclick: like }, '♡ Like');
+      const saveBtn = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onclick: save }, '🔖 Save');
+      likeBtns.push(likeBtn); saveBtns.push(saveBtn);
+      return [likeBtn, saveBtn, h('button', { class: 'btn', type: 'button', onclick: share }, 'Share')];
+    };
+    const live = p.status === 'published';
     const bar = h('div', { class: 'post-actions' },
-      p.status === 'published' ? [likeBtn, saveBtn, shareBtn] : h('span', { class: 'dlg-note' }, 'Only you can see this draft.'),
+      live ? buttons() : h('span', { class: 'dlg-note' }, 'Only you can see this draft.'),
       h('span', { class: 'grow' }),
       own ? h('a', { class: 'btn', href: link('edit=' + p.id) }, 'Edit') : null,
       own ? h('button', { class: 'btn danger', type: 'button', onclick: async () => {
         if (!confirm('Delete this post? This cannot be undone.')) return;
         try { await S.cloud.deletePost(p.id); location.href = link('mine'); } catch { toast('Could not delete the post'); }
       } }, 'Delete') : null);
-    root.textContent = '';
-    root.append(
-      h('a', { class: 'back', href: link('') }, '← All posts'),
-      h('article', { class: 'post' },
+    const body = render(p.body), mins = readMins(p.body);
+    const article = h('article', { class: 'post' },
+      h('header', { class: 'post-head' },
         h('h1', {}, p.title),
         p.subtitle ? h('p', { class: 'lead' }, p.subtitle) : null,
-        byline(p),
-        bar,
-        safeUrl(p.cover) ? h('img', { class: 'post-cover', src: p.cover, alt: '', referrerpolicy: 'no-referrer' }) : null,
-        render(p.body),
-        h('p', { class: 'post-tags' }, (p.tags || []).map((t) => h('a', { class: 'chip', href: link('tag=' + encodeURIComponent(t)) }, '#' + t)))));
-    if (p.status === 'published') {
+        byline(p)),
+      bar,
+      safeUrl(p.cover) ? h('img', { class: 'post-cover', src: p.cover, alt: '', referrerpolicy: 'no-referrer' }) : null,
+      body.toc.length > 2 ? h('nav', { class: 'toc', 'aria-label': 'In this post' }, h('strong', {}, 'In this post'), h('ol', {}, body.toc.map((t) => h('li', { class: 'lv' + t.level }, h('a', { href: '#' + t.id }, t.text))))) : null,
+      body,
+      h('p', { class: 'post-tags' }, (p.tags || []).map((t) => h('a', { class: 'chip', href: link('tag=' + encodeURIComponent(t)) }, '#' + t))),
+      live ? h('section', { class: 'post-end' },
+        h('span', { class: 'post-end-icon', 'aria-hidden': 'true' }, '🎉'),
+        h('div', {}, h('strong', {}, 'You read it all.'), h('p', {}, mins + (mins === 1 ? ' minute' : ' minutes') + ' well spent. If it helped you, tell the writer.')),
+        h('div', { class: 'post-end-actions' }, buttons())) : null);
+    const y = scrollY;
+    root.textContent = '';
+    root.append(h('a', { class: 'back', href: link('') }, '← All posts'), article);
+    scrollTo(0, y);
+    if (location.hash.length > 1) { const at = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (at && !y) at.scrollIntoView(); }
+    readingAids();
+    const end = $('.post-end', root);
+    if (end && window.IntersectionObserver) new IntersectionObserver((seen, io) => { if (seen.some((x) => x.isIntersecting)) { end.classList.add('seen'); io.disconnect(); if (!own) S.track('blog_read_end'); } }, { threshold: 0.6 }).observe(end);
+    if (live) {
+      S.cloud.likes(p.id).then((x) => { likes = x.count; liked = x.me; paintLike(); }).catch(() => {});
+      S.cloud.isSaved(p.id).then((x) => { isSaved = x; paintSave(); }).catch(() => {});
       root.append(await responses(p));
-      const more = (await S.cloud.listPosts({ author: p.uid }).catch(() => [])).filter((x) => x.id !== p.id).slice(0, 3);
-      if (more.length) root.append(h('h2', {}, 'More from ' + p.author), h('div', { class: 'post-list' }, more.map(card)));
+      const more = (await S.cloud.listPosts().catch(() => [])).filter((x) => x.id !== p.id).slice(0, 3);
+      if (more.length) root.append(h('section', { class: 'read-next' }, h('h2', {}, 'Read next'), h('div', { class: 'post-list' }, more.map((x) => card(x)))));
       if (!own) S.track('blog_read');
     }
-    S.search.add(() => [{ group: 'This post', title: (liked ? 'Unlike' : 'Like') + ' this post', run: () => likeBtn.click() }, { group: 'This post', title: 'Save to reading list', run: () => saveBtn.click() }]);
+    S.search.add(() => [{ group: 'This post', title: (liked ? 'Unlike' : 'Like') + ' this post', run: () => likeBtns[0] && likeBtns[0].click() }, { group: 'This post', title: 'Save to reading list', run: () => saveBtns[0] && saveBtns[0].click() }]);
   }
 
   async function responses(p) {
@@ -243,7 +306,20 @@
       tool('{ }', 'Code block', () => wrap('\n```js\n', '\n```\n', 'console.log("hello");')),
       tool('🔗', 'Link (Ctrl+K)', () => { const u = prompt('Link address (https://…)', 'https://'); if (u) wrap('[', '](' + u + ')', 'link text'); }),
       tool('🖼', 'Image', () => { const u = prompt('Image address (https://…)', 'https://'); if (u) wrap('![', '](' + u + ')', 'what the image shows'); }),
+      tool('▦', 'Table', () => wrap('\n\n| Name | What it does |\n| --- | --- |\n| ', ' | second cell |\n\n', 'first cell')),
       tool('―', 'Divider', () => wrap('\n\n---\n\n', '', '')));
+    // text copied from Word, Google Docs or a chat carries its headings, lists and tables as HTML: keep them
+    body.addEventListener('paste', (e) => {
+      const html = e.clipboardData && e.clipboardData.getData('text/html');
+      const inCode = (body.value.slice(0, body.selectionStart).match(/^ {0,3}(```|~~~)/gm) || []).length % 2;
+      if (!html || inCode || !/<(h[1-6]|table|ul|ol|strong|b|a|blockquote)\b/i.test(html)) return;
+      const md = M.fromHtml(html);
+      if (!md) return;
+      e.preventDefault();
+      body.setRangeText(md, body.selectionStart, body.selectionEnd, 'end');
+      update();
+      toast('Pasted with its headings, lists and tables');
+    });
     body.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
@@ -292,15 +368,24 @@
   }
 
   if (!S.cloudOn) { message('The blog is not switched on yet.'); return; }
+  // a post that has its own page is read there: that address is the one search engines and AI tools know
+  const asked = params.get('p');
+  if (asked && PAGES[asked]) { location.replace(PAGES[asked]); return; }
+  const postId = asked || staticId;
+  if (staticId) readingAids();
   let shown = false;
   S.ready.push(async () => {
-    if (shown && !params.has('write') && !params.has('edit') && !params.has('mine') && !params.has('saved') && !params.get('p')) return; // only account-dependent views repaint
+    if (shown && !params.has('write') && !params.has('edit') && !params.has('mine') && !params.has('saved') && !postId) return; // only account-dependent views repaint
     shown = true;
     try {
-      if (params.get('p')) await showPost(params.get('p'));
+      if (postId) await showPost(postId);
       else if (params.has('write')) await showEditor(null);
       else if (params.get('edit')) await showEditor(params.get('edit'));
       else await showList();
-    } catch (e) { console.warn(e); message('Could not load posts. Check your connection and reload the page.'); }
+    } catch (e) {
+      console.warn(e);
+      // a page written by the build already shows its text: leave it when the database cannot be reached
+      if (!$('.post-body, .post-card', root)) message('Could not load posts. Check your connection and reload the page.');
+    }
   });
 })();

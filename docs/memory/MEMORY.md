@@ -8,6 +8,10 @@ Never store secrets or personal data here.
 <!-- - YYYY-MM-DD: API errors always return { code, message }; never throw raw strings. -->
 
 ## Gotchas
+- 2026-12-18: A push made by a GitHub Action does not start a Pages build; the job must call the Pages builds API.
+- 2026-12-18: `page.request` in tests skips the routing; fetch a raw file with `page.evaluate(() => fetch(...))`.
+- 2026-12-18: Tests cannot reach Firestore. Blog paint paths are tested by routing `/cloud.js` to a stand-in.
+- 2026-12-18: The hourly Action commits to `main`: pull before working.
 - 2026-12-17: A real `alert()` in a test makes `playwright-cli run-code` stop with no output; check permissions instead.
 - 2026-12-17: Set an iframe's `srcdoc` only after it is laid out (`void el.offsetHeight`), or its page starts with no size.
 - 2026-12-17: Ad networks give no ads to the automated browser; test with the fake network in `tests/features.js`.
@@ -19,6 +23,7 @@ Never store secrets or personal data here.
 <!-- - YYYY-MM-DD: Local DB runs via `docker compose up db` on port 5433 (5432 is taken by system Postgres). -->
 
 ## Owner preferences
+- 2026-12-18: The owner pastes posts as plain text from other apps; `blog-md.js` `tidy()` repairs headings and tables.
 - 2026-12-17: Client documents and prices live outside this public repo.
 - 2026-12-17: Two asks at once: the site must be safe, and ads must keep earning. Say it plainly when they pull apart.
 <!-- - YYYY-MM-DD: Prefer small PRs; ask before adding any dependency. -->

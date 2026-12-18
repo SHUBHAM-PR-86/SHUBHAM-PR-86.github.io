@@ -35,5 +35,21 @@
   await page.click('#to-out');
   await page.waitForTimeout(400);
   await page.screenshot({ path: ROOT + '/tests/.shots/mobile-out.png' });
+  for (const [name, w, hgt, theme] of [['blog', 1400, 900, 'dark'], ['blog-light', 1400, 900, 'light'], ['blog-mobile', 390, 800, 'dark']]) {
+    await page.setViewportSize({ width: w, height: hgt });
+    await go('/blog/');
+    await page.evaluate((t) => { localStorage.setItem('saral.theme', JSON.stringify(t)); localStorage.setItem('saral.adpop', Date.now()); }, theme);
+    await go('/blog/');
+    await page.screenshot({ path: ROOT + '/tests/.shots/' + name + '-list.png' });
+    const first = await page.evaluate(() => { const a = document.querySelector('#blog .post-card'); return a && a.getAttribute('href'); });
+    if (!first) continue;
+    await go(first); await page.waitForTimeout(1200);
+    await page.screenshot({ path: ROOT + '/tests/.shots/' + name + '-post.png' });
+    await page.evaluate(() => window.scrollTo(0, 900)); await page.waitForTimeout(300);
+    await page.screenshot({ path: ROOT + '/tests/.shots/' + name + '-post-mid.png' });
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('.post-tags').getBoundingClientRect().top + scrollY - 500)); await page.waitForTimeout(300);
+    await page.screenshot({ path: ROOT + '/tests/.shots/' + name + '-post-end.png' });
+  }
+  await page.evaluate(() => localStorage.removeItem('saral.theme'));
   await page.unroute(/bauval\.org/);
   return 'shots saved' + (errors.length ? '\nERRORS:\n' + errors.join('\n') : '');
