@@ -23,8 +23,7 @@ window.SARAL_CONFIG = {
 
   /* Adsterra ad units. Each slot takes a list; the first unit that fits the screen width is shown.
      key: the unit key from Adsterra · w, h: banner size · min / max: only on screens at least / at most this wide.
-     IMPORTANT: create a SEPARATE unit in Adsterra for every slot (top, top2, bottom, content, side, popup).
-     Reusing the same key on the same page causes tracking conflicts and lowers CPM. */
+     Note: Adsterra allows one Banner unit per size per website, so slots of the same size share that size's key. */
   ads: {
     host: 'https://bauval.org/22/',
     slots: {
@@ -32,24 +31,25 @@ window.SARAL_CONFIG = {
         { key: '74b3e4d4bf86093d96c56a1e3510aa03', w: 728, h: 90, min: 760 },
         { key: '798c80c7dca8af7edd267602e14370cd', w: 320, h: 50 },
       ],
-      // second banner next to the first, on very wide screens only (replace with its own 728x90 key)
+      // second banner next to the first, on very wide screens only
       top2: [{ key: '74b3e4d4bf86093d96c56a1e3510aa03', w: 728, h: 90, min: 1540 }],
-      // fixed at the bottom of the screen (replace with its own 728x90 and 320x50 keys)
+      // fixed at the bottom of the screen
       bottom: [
         { key: '74b3e4d4bf86093d96c56a1e3510aa03', w: 728, h: 90, min: 760 },
         { key: '798c80c7dca8af7edd267602e14370cd', w: 320, h: 50 },
       ],
       // inside the page text, under the editor
       content: [{ key: '52626060ad46f154a46f61d669ed31ed', w: 300, h: 250 }],
-      // tall unit beside the editor on wide screens; add a 160x600 unit key here
-      side: [],
-      // shown in the break reminder popup (replace with its own 300x250 key)
+      // tall unit beside the editor on wide screens (160x600)
+      side: [{ key: '78b888148dcabd6a9c00143812bda80d', w: 160, h: 600 }],
+      // shown in the break reminder popup
       popup: [{ key: '52626060ad46f154a46f61d669ed31ed', w: 300, h: 250 }],
     },
-    // Native Banner (Adsterra): clean grid ads inside content areas (high CTR, safe for SEO).
-    // Paste the container div id and https invoke.js src from Adsterra here to turn it on, e.g.:
-    // native: { id: 'container-xxxxxxxx', src: 'https://example.com/xxxxxxxx/invoke.js' },
-    native: null,
+    // Native Banner (Adsterra): clean 4:1 grid ads inside content areas (high CTR, safe for SEO).
+    native: {
+      id: 'container-07b42c0389a6d879e6e009518ec0b1ce',
+      src: 'https://bauval.org/21/07b42c0389a6d879e6e009518ec0b1ce',
+    },
     // break reminder with an ad ("close your eyes for 5 seconds"): first one after `firstAfter` seconds
     // on the site, then at most once every `every` seconds; the "Back to coding" button unlocks after
     // `skipAfter` seconds. Set slots.popup to [] to turn it off (required before applying to AdSense).

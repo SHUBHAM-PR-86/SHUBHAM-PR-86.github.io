@@ -3,6 +3,7 @@
 Newest first. One line per change.
 
 ## 2026-12-27
+- Enabled live Adsterra `side` (160×600) and `native` (4:1 Native Banner) units in `config.js` and verified published `firestore.rules` for Live Share (`shares/{id}`).
 - Added reusable `project-architecture` and `developer-handoff` skills (`.agents/skills/` + mirrored `.claude/skills/`, also saved in `~/ai-team-kit/project-skills/architecture/`), ADR 0005 (keep flat root for GitHub Pages), and refreshed developer-handoff `README.md` + `docs/project/architecture.md`.
 - Responsive fix: prevented header button clipping (`Search`, `More`, `Sign in`, `Run`) across laptop (1024px) and phone (360–390px) viewports, made `#ed-stats` and `.out-pane .tabs` scroll cleanly without overflow (`style.css`).
 - Storage limit manager: `store.usage()` meter and Clear snapshots button inside Projects dialog, quota warning toast, and snapshot auto-trim on `QuotaExceededError`.

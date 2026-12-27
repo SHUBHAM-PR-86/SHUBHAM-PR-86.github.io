@@ -341,7 +341,7 @@
     const holder = document.createElement('div');
     holder.id = nat.id;
     const s = document.createElement('script');
-    s.async = true; s.src = nat.src; s.setAttribute('data-cfasync', 'false');
+    s.async = true; s.src = nat.src; s.setAttribute('data-cfasync', 'false'); s.setAttribute('fetchpriority', 'high');
     el.append(s, holder);
     setTimeout(() => {
       if (holder.children.length || holder.textContent.trim()) { track('ad_loaded', { name: 'native' }); return; }
