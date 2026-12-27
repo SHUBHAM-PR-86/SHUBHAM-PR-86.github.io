@@ -62,6 +62,7 @@ const head = ({ title, desc, path, editor, extra = '', ld = [], type = 'website'
 <meta name="twitter:description" content="${desc}">
 <meta name="twitter:image" content="${image || SITE + '/og.png'}">
 <meta name="color-scheme" content="dark light">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">

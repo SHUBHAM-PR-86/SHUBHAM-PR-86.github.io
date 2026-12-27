@@ -8,6 +8,7 @@ Never store secrets or personal data here.
 <!-- - YYYY-MM-DD: API errors always return { code, message }; never throw raw strings. -->
 
 ## Gotchas
+- 2026-12-27: Long `#z=` URLs caused Adsterra nginx `414 Request-URI Too Large` inside ad iframes; `<meta name="referrer" content="strict-origin-when-cross-origin">` strips hashes/query from cross-origin ad requests, and `app.js` clears long `#z=` after decode.
 - 2026-12-27: `saral.ownerUid` isolates local synced data across Google account switches on a shared browser (`site.js` `isolateUser`).
 - 2026-12-27: Clicking `<a href="#...">` inside a `srcdoc` iframe navigates the frame to the parent URL (loading SaralPad inside itself); `app.js` `HOOK` intercepts `#` links and scrolls inside the frame.
 - 2026-12-27: No Firebase CLI installed here; `firestore.rules` changes must be pasted and published in Firebase Console.

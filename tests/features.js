@@ -313,7 +313,7 @@
   ok('empty live share renders safely', emptyInfo.bar && emptyInfo.title === 'Shared code' && emptyInfo.html === '', JSON.stringify(emptyInfo));
   await page.click('[data-act="share"]');
   await page.waitForTimeout(200);
-  ok('signed-out share dialog shows quick link and Google sign-in', await page.evaluate(() => /Quick link/.test(document.querySelector('#share-body').textContent) && /Sign in with Google/.test(document.querySelector('#share-body').textContent)));
+  ok('signed-out share dialog shows short live link first and offline fallback', await page.evaluate(() => /Short Live Link/.test(document.querySelector('#share-body .share-sec').textContent) && /Sign in with Google/.test(document.querySelector('#share-body').textContent) && /Offline snapshot link/.test(document.querySelector('#share-body').textContent)));
 
   // 3) OWNER CREATE & APPROVAL UI
   await go('/?s=demo1234&as=owner1');
@@ -322,12 +322,13 @@
   await page.waitForTimeout(300);
   const dlgInfo = await page.evaluate(() => ({
     open: document.querySelector('#dlg-share').open,
-    hasStatic: /Quick link/.test(document.querySelector('#share-body').textContent),
+    hasStatic: /Offline snapshot link/.test(document.querySelector('#share-body').textContent),
+    shortFirst: /Short Live Link/.test(document.querySelector('#share-body .share-sec').textContent),
     hasMode: !!document.querySelector('#share-body select'),
     hasPending: /Pending edit requests/.test(document.querySelector('#share-body').textContent),
     keptParams: location.search.includes('as=owner1') && location.search.includes('s=demo1234'),
   }));
-  ok('owner share dialog has quick link, permission mode and approval list', dlgInfo.open && dlgInfo.hasStatic && dlgInfo.hasMode && dlgInfo.hasPending && dlgInfo.keptParams, JSON.stringify(dlgInfo));
+  ok('owner share dialog has short link first, offline fallback, mode and approval list', dlgInfo.open && dlgInfo.hasStatic && dlgInfo.shortFirst && dlgInfo.hasMode && dlgInfo.hasPending && dlgInfo.keptParams, JSON.stringify(dlgInfo));
   await page.screenshot({ path: ROOT + '/tests/.shots/live-share-dialog.png' });
 
   // 4) FAIL SCENARIOS: missing ID, offline getShare, createShare error, permission-denied push

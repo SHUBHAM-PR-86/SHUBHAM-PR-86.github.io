@@ -3,6 +3,8 @@
 Newest first. One line per change.
 
 ## 2026-12-27
+- Output area upgrade: collapsed empty Console by default (`+185px` preview height), highlighted **⤢ Big view** button, hid `#ad-side` during Expand/Focus modes, and raised `#ad-side` breakpoint to `1440px` so laptops get wide previews (`index.html`, `app.js`, `style.css`).
+- Fixed Adsterra `414 Request-URI Too Large` on long `#z=` share links by adding `<meta name="referrer" content="strict-origin-when-cross-origin">`, clearing large `#z=` hashes after decode (`app.js`), and promoting **Short Live Link (`?s=<id>`)** to the top of the Share dialog with a size warning for offline links (`share.js`).
 - Enabled live Adsterra `side` (160×600) and `native` (4:1 Native Banner) units in `config.js` and verified published `firestore.rules` for Live Share (`shares/{id}`).
 - Added reusable `project-architecture` and `developer-handoff` skills (`.agents/skills/` + mirrored `.claude/skills/`, also saved in `~/ai-team-kit/project-skills/architecture/`), ADR 0005 (keep flat root for GitHub Pages), and refreshed developer-handoff `README.md` + `docs/project/architecture.md`.
 - Responsive fix: prevented header button clipping (`Search`, `More`, `Sign in`, `Run`) across laptop (1024px) and phone (360–390px) viewports, made `#ed-stats` and `.out-pane .tabs` scroll cleanly without overflow (`style.css`).

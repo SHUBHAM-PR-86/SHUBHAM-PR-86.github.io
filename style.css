@@ -109,12 +109,14 @@ button { cursor: pointer; }
 @container (max-width: 440px) { .out-pane .seg.sizes button[data-w="custom"] { display: none; } }
 body.out-full .out-pane { position: fixed; inset: 0; z-index: 60; }
 /* in-window maximize modes: full webpage output or distraction-free code editor */
-body.mode-out #ad-top, body.mode-out #ad-bottom, body.mode-out .rail, body.mode-out #live-bar,
+body.mode-out #ad-top, body.mode-out #ad-bottom, body.mode-out #ad-side, body.mode-out .rail, body.mode-out #live-bar,
 body.mode-out .editor-pane, body.mode-out .gutter { display: none !important; }
 body.mode-out .out-pane { flex: 1 1 100% !important; width: 100% !important; height: 100% !important; }
 body.mode-out .app { height: 100dvh; }
-body.mode-code .out-pane, body.mode-code .gutter { display: none !important; }
+body.mode-code #ad-side, body.mode-code .out-pane, body.mode-code .gutter { display: none !important; }
 body.mode-code .editor-pane { flex: 1 1 100% !important; width: 100% !important; }
+.big-view-btn { color: var(--accent) !important; font-weight: 600; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent) !important; border-radius: 6px; padding: 3px 9px !important; margin: 3px 4px 3px 0; }
+.big-view-btn.is-on { background: var(--accent); color: var(--accent-ink) !important; }
 /* storage meter in Projects dialog */
 .storage-box { margin: 8px 0 10px; }
 .storage-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
@@ -314,7 +316,7 @@ details p { margin: 8px 0 0; }
 .rail a.is-on b { color: var(--accent); }
 .rail i { height: 1px; margin: 6px 8px; background: var(--line); flex: none; }
 #ad-side { display: none; }
-@media (min-width: 1280px) {
+@media (min-width: 1440px) {
   #ad-side:not(:empty), .adpreview #ad-side { display: flex; width: 172px; align-items: flex-start; padding: 8px 6px; border-left: 1px solid var(--line); }
   .shell #ad-side { position: sticky; top: 0; }
   .adpreview #ad-side:empty { min-height: 600px; align-items: center; text-align: center; }
@@ -474,6 +476,7 @@ li.CodeMirror-hint-active { background: var(--accent); color: var(--accent-ink);
 .share-row { display: flex; gap: 8px; align-items: center; }
 .share-row .field { flex: 1; min-width: 0; }
 .share-lbl { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.share-warn { color: #f59e0b; margin: 2px 0 0; }
 .share-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .share-list h4 { margin: 0; font-size: 13px; color: var(--muted); }
 .share-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); font-size: 13px; }

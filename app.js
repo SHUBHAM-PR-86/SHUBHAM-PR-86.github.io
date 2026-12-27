@@ -305,8 +305,8 @@
     if (maxOutBtn) {
       const on = mode === 'out';
       maxOutBtn.classList.toggle('is-on', on);
-      maxOutBtn.innerHTML = on ? '↙<span class="lbl"> Split</span>' : '⤢<span class="lbl"> Expand</span>';
-      maxOutBtn.title = on ? 'Back to split view (Esc)' : 'Full webpage view inside this window (Esc to exit)';
+      maxOutBtn.textContent = on ? '↙ Split' : '⤢ Big view';
+      maxOutBtn.title = on ? 'Back to split view (Esc)' : 'Big webpage view inside this window (Esc to exit)';
     }
     if (focusCodeBtn) {
       const on = mode === 'code';
@@ -863,6 +863,7 @@
       if (store.get('saral.code', null)) snapshot('before opening a shared link');
       setCode(shared);
       startedFrom = 'shared';
+      if (location.hash.length > 200) history.replaceState(null, '', location.pathname + location.search);
       toast('Opened shared code');
     } else {
       setCode(store.get('saral.code', null) || TEMPLATES[0]);

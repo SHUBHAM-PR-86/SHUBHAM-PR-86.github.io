@@ -21,6 +21,7 @@
 <meta name="twitter:description" content="Write HTML, CSS and JavaScript and see it run instantly. Free, no sign-up.">
 <meta name="twitter:image" content="https://saralpad.revastechnologies.com/og.png">
 <meta name="color-scheme" content="dark light">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -143,17 +144,17 @@
           <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
         </div>
         <span class="grow"></span>
-        <button class="tab hide-sm" id="max-out" title="Full webpage view inside this window (Esc to exit)">⤢<span class="lbl"> Expand</span></button>
+        <button class="tab hide-sm big-view-btn" id="max-out" title="Big webpage view inside this window (Esc to exit)">⤢ Big view</button>
         <button class="tab hide-sm" id="layout-btn" title="Put the output below the code">⇅<span class="lbl"> Below</span></button>
         <button class="tab" id="fullscreen" title="Show the output full screen">⛶<span class="lbl"> Full</span></button>
         <button class="tab" id="refresh" title="Run the code again in a fresh preview">⟳<span class="lbl"> Refresh</span></button>
         <button class="tab" id="newtab" title="Open output in a new tab">↗<span class="lbl"> Open</span></button>
       </div>
       <div class="stage" id="stage"></div>
-      <div class="console" id="console">
+      <div class="console closed" id="console">
         <div class="con-grip" id="con-grip" title="Drag to change the console height" role="separator" aria-orientation="horizontal"></div>
         <div class="console-head">
-          <button class="tab is-on" id="con-toggle" aria-expanded="true">Console <span class="badge" id="con-count" hidden>0</span></button>
+          <button class="tab is-on" id="con-toggle" aria-expanded="false">Console <span class="badge" id="con-count" hidden>0</span></button>
           <button class="tab" id="chk-tab" title="File sizes and suggestions to make your code shorter and cleaner">Check <span class="badge soft" id="chk-count" hidden>0</span></button>
           <button class="tab fix" id="con-fix" data-act="aifix" hidden>✨ Fix with AI</button>
           <span class="grow"></span>

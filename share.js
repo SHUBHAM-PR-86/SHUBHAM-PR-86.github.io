@@ -243,45 +243,47 @@
     if (!body) return;
     body.textContent = '';
 
-    // Section 1: static snapshot link (always works, no sign-in needed)
+    // Section 1 (primary, recommended): Short Live Share link (`?s=<id>`)
+    const liveBox = h('section', { class: 'share-sec' }, h('h3', {}, 'Short Live Link (Recommended)'));
     const staticBox = h('section', { class: 'share-sec' },
-      h('h3', {}, 'Quick link (static snapshot)'),
-      h('p', { class: 'dlg-note' }, 'Packs your current code into the URL. No account needed. Later edits will not update this link.'),
-      h('button', {
-        class: 'btn', type: 'button',
-        onclick: async () => {
-          const url = await E.staticShareUrl();
-          await copyText(url, 'Static share link copied');
-          track('share_static');
-        },
-      }, 'Copy quick link'),
+      h('h3', {}, 'Offline snapshot link (no login)'),
+      h('p', { class: 'dlg-note' }, 'Packs your current code inside the URL. Later edits do not update it.'),
     );
-    body.append(staticBox);
+    const estBtn = h('button', {
+      class: 'btn', type: 'button',
+      onclick: async () => {
+        const url = await E.staticShareUrl();
+        await copyText(url, url.length > 2000 ? 'Long snapshot link copied — use Short Live Link for big code!' : 'Offline share link copied');
+        track('share_static');
+      },
+    }, 'Copy offline link');
+    staticBox.append(estBtn);
+    const approxBytes = new Blob([E.getCode().html || '', E.getCode().css || '', E.getCode().js || '']).size;
+    if (approxBytes > 3000) {
+      staticBox.append(h('p', { class: 'fine share-warn' },
+        'Your code is ' + (approxBytes / 1024).toFixed(1) + ' KB, so an offline URL becomes very long. Use the Short Live Link above (looks like /?s=ab12cd34ef).'));
+    }
+    body.append(liveBox, staticBox);
 
-    // Section 2: live share link (requires Firebase)
-    const liveBox = h('section', { class: 'share-sec' }, h('h3', {}, 'Live Share & Sync'));
     if (!S.cloudOn) {
       liveBox.append(h('p', { class: 'dlg-note' }, 'Live sharing is turned off on this site.'));
-      body.append(liveBox);
       return;
     }
     if (!S.cloud) {
       liveBox.append(h('p', { class: 'dlg-note' }, 'Connecting to cloud…'));
-      body.append(liveBox);
       return;
     }
     if (!S.user) {
       liveBox.append(
-        h('p', { class: 'dlg-note' }, 'Sign in with Google to create a short live link where friends see updates in real time and edit only if you allow it.'),
+        h('p', { class: 'dlg-note' }, 'Get a short, clean link (like /?s=ab12cd34ef). Friends see live HTML updates in SaralPad, and edit only if you allow or approve them.'),
         h('button', {
           class: 'btn primary', type: 'button',
           onclick: async () => {
             try { await S.cloud.signIn(); paintDialog(); paintBar(); }
             catch { toast('Sign-in cancelled'); }
           },
-        }, 'Sign in with Google'),
+        }, 'Sign in with Google for short link'),
       );
-      body.append(liveBox);
       return;
     }
 
@@ -363,7 +365,6 @@
           },
         }, 'Stop & delete live link'),
       ));
-      body.append(liveBox);
       return;
     }
 
@@ -404,7 +405,6 @@
     );
     const mineBox = h('div', { class: 'share-list' });
     liveBox.append(mineBox);
-    body.append(liveBox);
     if (S.cloud.listMyShares) {
       S.cloud.listMyShares().then((items) => {
         if (!items.length || !mineBox.isConnected) return;
