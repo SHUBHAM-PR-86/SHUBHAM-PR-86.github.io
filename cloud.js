@@ -5,7 +5,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, serverTimestamp, getCountFromServer,
+  query, where, orderBy, limit, serverTimestamp, getCountFromServer, onSnapshot, arrayUnion, arrayRemove,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 
 const S = window.Saral;
@@ -114,10 +114,78 @@ S.cloud = {
     const posts = await Promise.all(snap.docs.map((d) => S.cloud.getPost(d.id).catch(() => null)));
     return posts.filter((p) => p && p.status === 'published');
   },
+
+  /* live share links: public by exact id, edit controlled by owner (view | approved | edit) */
+  async createShare({ title, html, css, js, mode = 'view' }) {
+    const u = auth.currentUser;
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 10);
+    const name = (u.displayName || 'SaralPad user').slice(0, 80);
+    await setDoc(doc(db, 'shares', id), {
+      owner: u.uid, ownerName: name, title: (title || 'Untitled').slice(0, 80),
+      html: String(html || ''), css: String(css || ''), js: String(js || ''),
+      mode, editors: [], updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByName: name,
+    });
+    return id;
+  },
+  async getShare(id) {
+    const d = await getDoc(doc(db, 'shares', id));
+    if (!d.exists()) return null;
+    const x = d.data();
+    return { id: d.id, ...x, updatedAt: ms(x.updatedAt), editors: Array.isArray(x.editors) ? x.editors : [] };
+  },
+  watchShare(id, cb, onErr) {
+    return onSnapshot(doc(db, 'shares', id), (d) => {
+      if (!d.exists()) { cb(null); return; }
+      const x = d.data();
+      cb({ id: d.id, ...x, updatedAt: ms(x.updatedAt), editors: Array.isArray(x.editors) ? x.editors : [] });
+    }, (err) => { if (onErr) onErr(err); });
+  },
+  updateShareCode(id, { html, css, js }) {
+    const u = auth.currentUser;
+    return updateDoc(doc(db, 'shares', id), {
+      html: String(html || ''), css: String(css || ''), js: String(js || ''),
+      updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByName: (u.displayName || 'SaralPad user').slice(0, 80),
+    });
+  },
+  updateShareSettings(id, { title, mode }) {
+    const patch = {};
+    if (typeof title === 'string') patch.title = title.slice(0, 80);
+    if (mode) patch.mode = mode;
+    return updateDoc(doc(db, 'shares', id), patch);
+  },
+  deleteShare: (id) => deleteDoc(doc(db, 'shares', id)),
+  async listMyShares() {
+    const snap = await getDocs(query(collection(db, 'shares'), where('owner', '==', uid()), limit(50)));
+    return snap.docs.map((d) => {
+      const x = d.data();
+      return { id: d.id, title: x.title, mode: x.mode, updatedAt: ms(x.updatedAt), editors: x.editors || [] };
+    }).sort((a, b) => b.updatedAt - a.updatedAt);
+  },
+  requestShareAccess(id) {
+    const u = auth.currentUser;
+    return setDoc(doc(db, 'shares', id, 'requests', u.uid), {
+      uid: u.uid, name: (u.displayName || 'SaralPad user').slice(0, 80), photo: u.photoURL || '', at: serverTimestamp(),
+    });
+  },
+  watchShareRequests(id, cb) {
+    return onSnapshot(collection(db, 'shares', id, 'requests'), (snap) => {
+      cb(snap.docs.map((d) => ({ uid: d.id, ...d.data(), at: ms(d.data().at) })).sort((a, b) => a.at - b.at));
+    }, () => {});
+  },
+  async approveShareRequest(id, targetUid) {
+    await updateDoc(doc(db, 'shares', id), { editors: arrayUnion(targetUid) });
+    await deleteDoc(doc(db, 'shares', id, 'requests', targetUid)).catch(() => {});
+  },
+  denyShareRequest: (id, targetUid) => deleteDoc(doc(db, 'shares', id, 'requests', targetUid)),
+  removeShareEditor: (id, targetUid) => updateDoc(doc(db, 'shares', id), { editors: arrayRemove(targetUid) }),
 };
 if (S.emulator) S.cloud._test = (name) => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: name, email: name + '@example.com', email_verified: true, name })));
 
 onAuthStateChanged(auth, async (u) => {
+  if (u && S.isolateUser && S.isolateUser(u.uid)) {
+    // Switched to a different account on this device: drop stale UI state before syncing the new account.
+    if (S.toast) S.toast('Switched account — loading your synced data');
+  }
   S.setUser(u ? { uid: u.uid, name: u.displayName, email: u.email, photo: u.photoURL } : null);
   if (!u) return;
   try { await S.history.sync(); } catch (e) { console.warn('History sync failed', e); }

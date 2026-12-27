@@ -101,6 +101,7 @@ Tool-specific files (`CLAUDE.md`, `.cursor/rules/`, `.agents/rules/`) only point
 - Never invent APIs, config keys, CLI flags, or package versions. Check the code or official docs; say so when unsure.
 - No new dependency, framework, service, or architectural pattern without a decision record and user approval.
 - Behaviour change → add or update tests. Run the relevant tests before saying something works. Never claim something was tested if it wasn't run.
+- **Mandatory feature test matrix (every new feature, always):** test live in the browser / real flow across all 6 cases — **with data**, **without data** (empty/null/signed-out), **success scenarios**, **fail scenarios** (network/permission/missing/404 errors), **right data** (valid inputs/modes), and **wrong data** (invalid IDs, malformed/oversized input, XSS/injection, unauthorized actions). Report honestly if live backend/deploy testing is still blocked.
 - Handle errors explicitly; no silent catch-and-ignore.
 - Security: no secrets in code, logs, or docs; validate input at boundaries; least privilege.
 - Don't hand-edit generated files, lockfiles, or vendored code.
@@ -118,7 +119,7 @@ Never read, print, or commit `.env` files, keys, or other secrets.
 
 ## 9. Definition of done
 
-- [ ] Works, verified with the §2 commands that apply (test / lint / build)
+- [ ] Works, verified with the §2 commands that apply (test / lint / build) and the 6-case feature test matrix (with/without data, success/fail, right/wrong data)
 - [ ] Plan updated: `status: done`, `Outcome` filled
 - [ ] Decisions and durable memory promoted; scratch file deleted
 - [ ] Reply to the user: what changed, how it was verified, any follow-ups
@@ -136,3 +137,5 @@ Canonical location: `.agents/skills/` (mirrored to `.claude/skills/` by `scripts
 | `prune-memory` | `MEMORY.md` too long, stale, or contradictory |
 | `debug` | Bug, failing test, or unexpected behaviour |
 | `self-review` | Before declaring any code change done |
+| `project-architecture` | Designing, auditing, or safely reorganizing folder structure by tech stack |
+| `developer-handoff` | Preparing a clean, verified repository folder to share with another developer |

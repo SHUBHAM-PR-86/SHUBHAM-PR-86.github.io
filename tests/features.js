@@ -19,6 +19,17 @@
   const pv = await page.evaluate(() => ({ sandbox: document.querySelector('#stage iframe').getAttribute('sandbox'), log: document.querySelector('#logs').textContent }));
   ok('preview allows alert and forms, site storage stays sealed', /allow-modals/.test(pv.sandbox) && /allow-forms/.test(pv.sandbox) && !/same-origin/.test(pv.sandbox) && /storage sealed/.test(pv.log), JSON.stringify(pv));
 
+  /* clicking an in-page #link inside the preview scrolls inside the frame instead of loading SaralPad inside itself */
+  await page.evaluate(() => { const e = window.Saral.editor; e.setCode({ html: '<a id="jump" href="#sec2">Jump</a><div style="height:1200px"></div><h2 id="sec2">Target Section</h2>', css: '', js: '' }); e.run(); });
+  await page.waitForTimeout(400);
+  const fAnchor = await page.frameLocator('#stage iframe');
+  await fAnchor.locator('#jump').click();
+  await page.waitForTimeout(600);
+  const anc = await page.evaluate(async () => { const f = await document.querySelector('#stage iframe'); return { hasNestedApp: !!f.contentDocument && false, url: f.getAttribute('src') }; });
+  const nestedCheck = await fAnchor.locator('#sec2').textContent({ timeout: 3000 }).catch(() => '');
+  const noNestedSaral = (await fAnchor.locator('.brand').count()) === 0;
+  ok('in-page #link stays inside preview (no nested SaralPad)', nestedCheck === 'Target Section' && noNestedSaral, JSON.stringify({ nestedCheck, noNestedSaral, anc }));
+
   /* an ad click opens the advertiser in a new tab */
   await go('/tools/'); await page.waitForTimeout(1200);
   const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), page.locator('[data-ad] a').first().click({ timeout: 4000 }).catch(() => {})]);
@@ -192,7 +203,7 @@
   await page.click('.toc a[href="#three"]'); await page.waitForTimeout(400);
   ok('contents list marks the part being read', (await page.evaluate(() => (document.querySelector('.toc a.is-on') || {}).textContent)) === 'Three');
   await go('/blog/?write&as'); await page.waitForTimeout(400);
-  await page.evaluate(() => localStorage.removeItem('saral.draft.new'));
+  await page.evaluate(() => localStorage.removeItem('saral.draft.u1.new'));
   await page.evaluate(() => {
     const ta = document.querySelector('#blog textarea'), dt = new DataTransfer();
     dt.setData('text/html', '<h2>Pasted heading</h2><p>Some <strong>bold</strong> text</p><table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>');
@@ -200,11 +211,224 @@
     ta.focus(); ta.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   });
   await page.waitForTimeout(500);
-  const ed = await page.evaluate(() => ({ text: document.querySelector('#blog textarea').value, h2: !!document.querySelector('.editor-preview h2'), td: document.querySelectorAll('.editor-preview td').length, tools: document.querySelectorAll('.md-tools button').length }));
-  ok('pasting rich text into the editor keeps headings and tables', /^## Pasted heading/.test(ed.text) && /\| A \| B \|/.test(ed.text) && ed.h2 && ed.td === 2 && ed.tools === 13, JSON.stringify(ed));
-  await page.evaluate(() => localStorage.removeItem('saral.draft.new'));
+  const ed = await page.evaluate(() => ({ text: document.querySelector('#blog textarea').value, h2: !!document.querySelector('.editor-preview h2'), td: document.querySelectorAll('.editor-preview td').length, tools: document.querySelectorAll('.md-tools button').length, vis: !!document.querySelector('select[aria-label="Post visibility"]') }));
+  ok('pasting rich text into the editor keeps headings and tables', /^## Pasted heading/.test(ed.text) && /\| A \| B \|/.test(ed.text) && ed.h2 && ed.td === 2 && ed.tools === 13 && ed.vis, JSON.stringify(ed));
+  await page.evaluate(() => localStorage.removeItem('saral.draft.u1.new'));
+  /* blog My posts: Private / Public filter & one-click visibility toggle */
+  await go('/blog/?mine&as'); await page.waitForTimeout(400);
+  const visUi = await page.evaluate(() => ({
+    filters: document.querySelectorAll('.blog-vis button').length,
+    ownBars: document.querySelectorAll('.post-own-bar').length,
+    btnText: document.querySelector('.post-vis-btn') && document.querySelector('.post-vis-btn').textContent,
+  }));
+  ok('blog My posts has visibility filters and toggle buttons', visUi.filters === 3 && visUi.ownBars === 2 && visUi.btnText === 'Make Private', JSON.stringify(visUi));
+  await page.click('.post-vis-btn'); await page.waitForTimeout(300);
+  ok('one-click Make Private flips badge to Private', await page.evaluate(() => /Private · Only you/.test(document.querySelector('.vis-tag').textContent)));
+  await page.click('.blog-vis button:has-text("Private")'); await page.waitForTimeout(200);
+  ok('Private filter shows only private posts', await page.evaluate(() => document.querySelectorAll('.post-card-wrap').length === 1));
   await page.unroute('**/cloud.js');
   ok('no errors on blog pages', !errors.length, errors.join(' | '));
+
+  /* live share & native banner (stand-in database): with/without data, success/fail, right/wrong data */
+  await page.route('**/cloud.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `
+    const S = window.Saral;
+    const qs = new URLSearchParams(location.search);
+    const uid = qs.get('as') || '';
+    const fail = qs.get('fail') || '';
+    const store = window.__mockShares = window.__mockShares || {
+      demo1234: { id: 'demo1234', owner: 'owner1', ownerName: 'Shubh', title: 'Test Share', html: '<h1>Live V1</h1>', css: '', js: '', mode: 'approved', editors: [], updatedAt: Date.now(), updatedBy: 'owner1', updatedByName: 'Shubh' },
+      empty123: { id: 'empty123', owner: 'owner1', ownerName: 'Shubh', title: '', html: '', css: '', js: '', mode: 'view', editors: [], updatedAt: Date.now(), updatedBy: 'owner1', updatedByName: '' },
+      xss12345: { id: 'xss12345', owner: 'owner1', ownerName: '<img src=x onerror="window.__xss=1">', title: '<script>window.__xss=1</script>', html: '<script>try{localStorage.setItem("k","1");console.log("OPEN")}catch(e){console.log("SEALED")}</script>', css: '', js: '', mode: 'view', editors: [], updatedAt: Date.now(), updatedBy: 'owner1', updatedByName: '<svg onload="window.__xss=1">' }
+    };
+    window.__mockPushes = window.__mockPushes || [];
+    window.__mockReqs = window.__mockReqs || [];
+    let watcher = null, reqWatcher = null;
+    S.cloud = {
+      signIn: async () => { S.setUser({ uid: 'friend1', name: 'Riya' }); },
+      signOut: async () => { S.setUser(null); },
+      createShare: async (d) => { if (fail === 'create') throw new Error('rules missing'); const id = 'newshare1'; store[id] = { id, owner: S.user.uid, ownerName: S.user.name, editors: [], updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name, ...d }; return id; },
+      getShare: async (id) => { if (fail === 'get') throw new Error('offline'); return store[id] || null; },
+      watchShare: (id, cb) => { watcher = cb; window.__emitShare = (d) => { if (d === null) { delete store[id]; cb(null); } else { store[id] = d; cb(d); } }; return () => { watcher = null; }; },
+      updateShareCode: async (id, c) => { if (fail === 'push') { const e = new Error('denied'); e.code = 'permission-denied'; throw e; } window.__mockPushes.push(c); store[id] = { ...store[id], ...c, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name }; if (watcher) watcher(store[id]); },
+      updateShareSettings: async (id, patch) => { store[id] = { ...store[id], ...patch }; if (watcher) watcher(store[id]); },
+      deleteShare: async (id) => { delete store[id]; if (watcher) watcher(null); },
+      listMyShares: async () => Object.values(store).filter((x) => S.user && x.owner === S.user.uid),
+      requestShareAccess: async (id) => { if (fail === 'req') throw new Error('net'); window.__mockReqs.push({ uid: S.user.uid, name: S.user.name, at: Date.now() }); if (reqWatcher) reqWatcher(window.__mockReqs); },
+      watchShareRequests: (id, cb) => { reqWatcher = cb; cb(window.__mockReqs); return () => { reqWatcher = null; }; },
+      approveShareRequest: async (id, u) => { store[id].editors = [...new Set([...(store[id].editors || []), u])]; window.__mockReqs = window.__mockReqs.filter((x) => x.uid !== u); if (watcher) watcher(store[id]); if (reqWatcher) reqWatcher(window.__mockReqs); },
+      denyShareRequest: async (id, u) => { window.__mockReqs = window.__mockReqs.filter((x) => x.uid !== u); if (reqWatcher) reqWatcher(window.__mockReqs); },
+      removeShareEditor: async (id, u) => { store[id].editors = (store[id].editors || []).filter((x) => x !== u); if (watcher) watcher(store[id]); },
+    };
+    S.setUser(uid ? { uid, name: uid === 'owner1' ? 'Shubh' : 'Riya' } : null);
+  ` }));
+  // 1) WITH DATA + RIGHT DATA + SUCCESS: view-only without login, live update arrives
+  await go('/?s=demo1234');
+  await page.waitForTimeout(700);
+  const ls1 = await page.evaluate(() => ({
+    bar: !document.querySelector('#live-bar').hidden,
+    badge: document.querySelector('.live-badge') && document.querySelector('.live-badge').textContent,
+    html: window.Saral.editor.getCode().html,
+    reqBtn: !!document.querySelector('#live-bar button.primary'),
+  }));
+  ok('live share opens view-only without login', ls1.bar && ls1.badge === 'Live · View only' && ls1.html === '<h1>Live V1</h1>' && ls1.reqBtn, JSON.stringify(ls1));
+  await page.evaluate(() => window.__emitShare({ ...window.__mockShares.demo1234, html: '<h1>Live V2</h1>', updatedAt: Date.now(), updatedBy: 'owner1', updatedByName: 'Shubh' }));
+  await page.waitForTimeout(300);
+  ok('live share receives owner update in real time', (await page.evaluate(() => window.Saral.editor.getCode().html)) === '<h1>Live V2</h1>');
+  // follow-live OFF pauses remote updates
+  await page.uncheck('.live-follow input');
+  await page.evaluate(() => window.__emitShare({ ...window.__mockShares.demo1234, html: '<h1>Live V3</h1>', updatedAt: Date.now(), updatedBy: 'owner1', updatedByName: 'Shubh' }));
+  await page.waitForTimeout(200);
+  ok('follow-live off pauses incoming updates', (await page.evaluate(() => window.Saral.editor.getCode().html)) === '<h1>Live V2</h1>');
+  await page.check('.live-follow input');
+  ok('follow-live on catches up to latest', (await page.evaluate(() => window.Saral.editor.getCode().html)) === '<h1>Live V3</h1>');
+  // view-only local edits do not push
+  await page.evaluate(() => { window.Saral.editor.setCode({ html: '<h1>Local</h1>', css: '', js: '' }); window.Saral.editor.save(); });
+  await page.waitForTimeout(1400);
+  ok('view-only edits stay local (not pushed)', (await page.evaluate(() => window.__mockPushes.length)) === 0);
+  // request access -> approved -> friend edits sync live
+  await page.evaluate(() => {
+    window.Saral.setUser({ uid: 'friend1', name: 'Riya' });
+    window.__emitShare({ ...window.__mockShares.demo1234, editors: ['friend1'], html: '<h1>Live V3</h1>' });
+  });
+  await page.waitForTimeout(300);
+  const ls2 = await page.evaluate(() => document.querySelector('.live-badge').textContent);
+  ok('approved friend sees Live · Sync ON', ls2 === 'Live · Sync ON', ls2);
+  await page.evaluate(() => { window.Saral.editor.eds.html.setValue('<h1>Friend Edit</h1>'); window.Saral.editor.save(); });
+  await page.waitForTimeout(2300);
+  const pushInfo = await page.evaluate(() => ({ count: window.__mockPushes.length, html: window.__mockPushes[0] && window.__mockPushes[0].html, saved: document.querySelector('#saved').textContent }));
+  ok('approved friend edit pushes to cloud', pushInfo.count === 1 && pushInfo.html === '<h1>Friend Edit</h1>', JSON.stringify(pushInfo));
+  // owner revokes mode -> friend drops back to view-only
+  await page.evaluate(() => window.__emitShare({ ...window.__mockShares.demo1234, mode: 'view', editors: [], html: '<h1>Friend Edit</h1>' }));
+  await page.waitForTimeout(200);
+  ok('revoking permission turns friend back to view-only', (await page.textContent('.live-badge')) === 'Live · View only');
+  // owner deletes link -> friend exits cleanly
+  await page.evaluate(() => window.__emitShare(null));
+  await page.waitForTimeout(200);
+  ok('deleted live share exits cleanly', await page.evaluate(() => document.querySelector('#live-bar').hidden && !location.search.includes('s=')));
+
+  // 2) WITHOUT DATA (empty states)
+  await go('/?s=empty123');
+  await page.waitForTimeout(600);
+  const emptyInfo = await page.evaluate(() => ({ bar: !document.querySelector('#live-bar').hidden, title: document.querySelector('.live-meta strong').textContent, html: window.Saral.editor.getCode().html }));
+  ok('empty live share renders safely', emptyInfo.bar && emptyInfo.title === 'Shared code' && emptyInfo.html === '', JSON.stringify(emptyInfo));
+  await page.click('[data-act="share"]');
+  await page.waitForTimeout(200);
+  ok('signed-out share dialog shows quick link and Google sign-in', await page.evaluate(() => /Quick link/.test(document.querySelector('#share-body').textContent) && /Sign in with Google/.test(document.querySelector('#share-body').textContent)));
+
+  // 3) OWNER CREATE & APPROVAL UI
+  await go('/?s=demo1234&as=owner1');
+  await page.waitForTimeout(600);
+  await page.click('[data-act="share"]');
+  await page.waitForTimeout(300);
+  const dlgInfo = await page.evaluate(() => ({
+    open: document.querySelector('#dlg-share').open,
+    hasStatic: /Quick link/.test(document.querySelector('#share-body').textContent),
+    hasMode: !!document.querySelector('#share-body select'),
+    hasPending: /Pending edit requests/.test(document.querySelector('#share-body').textContent),
+    keptParams: location.search.includes('as=owner1') && location.search.includes('s=demo1234'),
+  }));
+  ok('owner share dialog has quick link, permission mode and approval list', dlgInfo.open && dlgInfo.hasStatic && dlgInfo.hasMode && dlgInfo.hasPending && dlgInfo.keptParams, JSON.stringify(dlgInfo));
+  await page.screenshot({ path: ROOT + '/tests/.shots/live-share-dialog.png' });
+
+  // 4) FAIL SCENARIOS: missing ID, offline getShare, createShare error, permission-denied push
+  await go('/?s=doesnotexist');
+  await page.waitForTimeout(700);
+  ok('missing share ID shows toast and cleans URL', await page.evaluate(() => !location.search.includes('s=') && /does not exist/.test(document.querySelector('#toast').textContent)));
+  await go('/?s=demo1234&fail=get');
+  await page.waitForTimeout(700);
+  ok('getShare network failure handled gracefully', await page.evaluate(() => document.querySelector('#live-bar').hidden && /Could not open/.test(document.querySelector('#toast').textContent)));
+  await go('/?as=owner1&fail=create');
+  await page.waitForTimeout(600);
+  await page.click('[data-act="share"]');
+  await page.waitForTimeout(200);
+  await page.click('#share-body button:has-text("Create live link")');
+  await page.waitForTimeout(400);
+  ok('createShare failure shows error and re-enables button', await page.evaluate(() => { const b = [...document.querySelectorAll('#share-body button')].find((x) => /Create live link/.test(x.textContent)); return b && !b.disabled && /Could not create/.test(document.querySelector('#toast').textContent); }));
+  await go('/?s=demo1234&as=friend1&fail=push');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { window.__emitShare({ ...window.__mockShares.demo1234, mode: 'edit', html: '<h1>Edit</h1>' }); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { window.Saral.editor.eds.html.setValue('<h1>Blocked</h1>'); window.Saral.editor.save(); });
+  await page.waitForTimeout(2300);
+  ok('push permission-denied handled cleanly', await page.evaluate(() => document.querySelector('#saved').textContent === 'Sync failed' && /turned off edit access/.test(document.querySelector('#toast').textContent)));
+
+  // 5) WRONG DATA: XSS in metadata + malicious HTML sealed in preview sandbox
+  await go('/?s=xss12345');
+  await page.waitForTimeout(900);
+  const xssRes = await page.evaluate(() => ({ xss: window.__xss, title: document.querySelector('.live-meta strong').textContent, logs: document.querySelector('#logs').textContent, bad: document.querySelectorAll('#live-bar img, #live-bar script, #live-bar svg').length }));
+  ok('XSS in share metadata escaped and shared script stays sealed', !xssRes.xss && xssRes.bad === 0 && /<script>/.test(xssRes.title) && /SEALED/.test(xssRes.logs), JSON.stringify(xssRes));
+  await page.unroute('**/cloud.js');
+
+  /* native banner: with data, without data, wrong URL, fail (404), duplicate-key warning */
+  await page.route(/native\.test/, (r) => r.fulfill({ contentType: 'text/javascript', body: "(function(){var el=document.getElementById('container-demo');if(el)el.innerHTML='<div class=\"nat-ok\">Native Ad</div>';})();" }));
+  await page.addInitScript(() => {
+    let c;
+    Object.defineProperty(window, 'SARAL_CONFIG', { configurable: true, get: () => c, set: (v) => { if (v && v.ads) v.ads.native = { id: 'container-demo', src: 'https://native.test/invoke.js' }; c = v; } });
+  });
+  await go('/tools/'); await page.waitForTimeout(600);
+  ok('native banner loads when configured', await page.evaluate(() => !!document.querySelector('#container-demo .nat-ok')));
+  await page.unroute(/native\.test/);
+  // wrong data: javascript: src must never inject
+  await page.addInitScript(() => {
+    let c;
+    Object.defineProperty(window, 'SARAL_CONFIG', { configurable: true, get: () => c, set: (v) => { if (v && v.ads) v.ads.native = { id: 'bad-nat', src: 'javascript:window.__natXss=1' }; c = v; } });
+  });
+  await go('/tools/'); await page.waitForTimeout(500);
+  ok('native banner rejects non-https URL', await page.evaluate(() => !window.__natXss && document.querySelector('[data-ad="native"]').classList.contains('ad-none')));
+  // duplicate unit key warning in adpreview
+  const warns = [];
+  const onWarn = (m) => { if (m.type() === 'warning') warns.push(m.text()); };
+  page.on('console', onWarn);
+  await go('/?adpreview'); await page.waitForTimeout(500);
+  page.off('console', onWarn);
+  ok('adpreview warns on duplicate Adsterra unit keys', warns.some((w) => /Duplicate unit key/.test(w)), warns.join(' | '));
+
+  /* Round 5: storage meter, full-webpage Expand / Focus, Landing template, Python examples, per-user isolation */
+  await go('/'); await page.waitForTimeout(400);
+  // Storage meter inside Projects dialog
+  await page.click('#proj-btn'); await page.waitForTimeout(200);
+  const stor = await page.evaluate(() => ({ txt: (document.querySelector('#proj-storage') || {}).textContent || '', bar: !!document.querySelector('.storage-bar i') }));
+  ok('projects dialog shows browser storage meter', /Browser storage:.*\/.*5\.00 MB/.test(stor.txt) && stor.bar, JSON.stringify(stor));
+  await page.click('#dlg-projects button[aria-label="Close"]');
+  // Expand Output (full webpage view) & Focus Code
+  await page.click('#max-out'); await page.waitForTimeout(200);
+  const maxOut = await page.evaluate(() => ({ on: document.body.classList.contains('mode-out'), w: Math.round(document.querySelector('.out-pane').getBoundingClientRect().width), iw: innerWidth, adGone: getComputedStyle(document.querySelector('#ad-top')).display === 'none' }));
+  ok('Expand Output shows full webpage width cleanly', maxOut.on && maxOut.w >= maxOut.iw - 4 && maxOut.adGone, JSON.stringify(maxOut));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  ok('Escape exits Expand Output back to split', await page.evaluate(() => !document.body.classList.contains('mode-out')));
+  await page.click('#focus-code'); await page.waitForTimeout(200);
+  ok('Focus Code expands editor full width', await page.evaluate(() => document.body.classList.contains('mode-code') && document.querySelector('.editor-pane').getBoundingClientRect().width >= innerWidth - 80));
+  await page.click('#focus-code');
+  // Generic Landing page demo template loads and #calc scrolls inside preview
+  await page.click('[data-act="templates"]'); await page.waitForTimeout(200);
+  await page.click('#tpl-list button:has-text("Landing page")'); await page.waitForTimeout(500);
+  const lpFrame = page.frameLocator('#stage iframe');
+  await lpFrame.locator('a[href="#calc"]').first().click(); await page.waitForTimeout(400);
+  ok('Landing page demo loads and #calc link stays in preview', (await lpFrame.locator('#hOut').textContent()) === '42 hrs/month' && (await lpFrame.locator('.brand').count()) === 0);
+  // Per-user data isolation: switching A -> B wipes A's cached synced data; same user keeps data
+  const iso = await page.evaluate(() => {
+    const S = window.Saral;
+    S.store.set('saral.ownerUid', 'uidA');
+    S.store.set('saral.projects', [{ id: 'p1', name: 'Secret A', html: 'A', css: '', js: '', at: 1 }]);
+    S.store.set('saral.draft.uidA.new', { title: 'Draft A' });
+    const same = S.isolateUser('uidA');
+    const keptA = S.store.get('saral.projects', []).length;
+    const switched = S.isolateUser('uidB');
+    const leftAfterB = S.store.get('saral.projects', []).length;
+    const draftAfterB = S.store.get('saral.draft.uidA.new', null);
+    return { same, keptA, switched, leftAfterB, draftAfterB };
+  });
+  ok('account switch isolates synced projects and drafts per user', !iso.same && iso.keptA === 1 && iso.switched && iso.leftAfterB === 0 && iso.draftAfterB === null, JSON.stringify(iso));
+  // Python Examples dropdown keeps the chosen example selected
+  await go('/python/'); await page.waitForTimeout(400);
+  const pyEx = await page.evaluate(() => {
+    const sel = document.querySelector('#examples');
+    const opt = sel.options[2];
+    if (!opt) return null;
+    sel.value = opt.value; sel.dispatchEvent(new Event('change'));
+    return { chosen: opt.value, now: sel.value, codeLen: document.querySelector('.CodeMirror') ? document.querySelector('.CodeMirror').CodeMirror.getValue().length : 0 };
+  });
+  ok('Python example dropdown keeps selected example visible', pyEx && pyEx.now === pyEx.chosen && pyEx.codeLen > 5, JSON.stringify(pyEx));
 
   await page.unroute(/bauval\.org/);
   return check.join('\n') + '\n' + (errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no page errors');

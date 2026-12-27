@@ -2,47 +2,52 @@
 
 Static site. No framework, no bundler, no npm dependencies. CodeMirror 5.65.16 comes from cdnjs,
 Firebase (modular SDK 11.10.0) from gstatic. Code runners for Python/Java/Dart/C/C++ use the
-Compiler Explorer API.
+Compiler Explorer API. Served straight from branch `main` root on GitHub Pages (decision 0005).
 
-## Files you edit
+## Files you edit (source)
 | File | What it does |
 |---|---|
-| `config.js` | All settings: `firebase`, `analytics` (ga4, clarity), `ads` (host, slots, popup, refresh, scripts). |
-| `site.js` | Shared by every page, exposes `window.Saral`: store, toast, pack/unpack (share links), history, zip/unzip, cleanSpaces, analytics + `track()`, ads (`loadAd` queue, sticky bar, auto-refresh, break popup), typing hints, search palette (Ctrl+K), tool list. |
-| `index.html` + `app.js` | Web editor (HTML/CSS/JS). Preview iframe inside `.fbox` (size, zoom, drag edges, full screen, side/below layout, console height; saved in `saral.view`). Preview code runs without `allow-same-origin`, so it cannot read the site's storage or login; alerts, forms and new tabs work. Console, snapshots, templates, Data→Code, share. Exposes `Saral.editor`. |
-| `projects.js` | Projects, .zip download/import, folder import, folder sync (File System Access API), cloud sync. Uses `Saral.editor`. |
+| `config.js` | All settings: `firebase`, `analytics` (`ga4`: `G-YNEBX23MC7`, `clarity`), `ads` (`host`, `slots`, `native`, `popup`, `refresh`, `scripts`, `skipScriptsOn`). |
+| `site.js` | Shared by every page, exposes `window.Saral`: `store` (with `usage()` quota meter & `QuotaExceededError` warning), `isolateUser(uid)`, toast, `pack`/`unpack` (static share links), history, zip/unzip, `cleanSpaces`, analytics + `track()`, ads (`loadAd` queue, `loadNative`, sticky bar, optional refresh, break popup, `?adpreview` duplicate-key warning), typing hints, search palette (Ctrl+K), tool list. |
+| `index.html` + `app.js` | Web editor (HTML/CSS/JS). Preview iframe inside `.fbox` (size, zoom, drag edges, browser `Full`, in-window `Expand Output` / `Focus Code`, side/below layout, console height; saved in `saral.view`). Preview code runs without `allow-same-origin` (site storage/login sealed); `HOOK` intercepts `#` links so they scroll inside the frame (never loading SaralPad inside itself). Console, snapshots, templates (incl. generic **Landing page** demo), Data→Code, `staticShareUrl`. Exposes `Saral.editor`. |
+| `share.js` | Live link sharing & owner-authorized sync (`?s=<id>`). Share dialog holds both static `#z=` quick link and Live Share (`view`, `approved` request/approve per person, `edit`). Live sync bar, `Follow live` toggle, debounced push (1.2 s), echo-free remote updates, query-param preservation. Uses `Saral.editor` + `Saral.cloud`. |
+| `projects.js` | Projects, storage usage meter + Clear snapshots, `.zip` download/import, folder import, folder sync (File System Access API), cloud sync. Uses `Saral.editor`. |
 | `insights.js` | File stats bar and the Check tab (suggestions + one-click fixes). Uses `Saral.editor`. |
-| `lang.js` | Python/Java/Dart/C/C++ pages. |
+| `lang.js` | Python/Java/Dart/C/C++ pages. `#examples` keeps the chosen example visible. |
 | `tools.js` | 13 developer tools, one page each under `/tools/<slug>/`. |
-| `compare.js` | Compare page: two editors, two outputs, line diff + word marks, ↑↓ change navigation. An `agent()` script inside each output sends its visible words out and colours the changed ones (CSS highlights); "Spot the difference" merges both outputs into one marked page (also Pixels and Fade). |
+| `compare.js` | Compare page: two editors, two outputs, line diff + word marks, ↑↓ change navigation, merged "Marked changes" view, Pixels and Fade views. |
 | `history.js` | "My code" page. |
-| `blog.js` + `cloud.js` | Medium-style blog and Firebase (auth, history/projects sync, posts, likes, comments, reading list). `blog.js` repaints the static blog pages with fresh data and adds the reading aids (progress line, minutes left, contents list, end card). |
-| `blog-md.js` | Markdown → safe HTML for posts, shared by `blog.js` and `build.mjs` (decision 0003). Also repairs pasted plain text (bare heading lines, tab tables) and turns pasted rich text into Markdown. |
-| `.github/workflows/blog.yml` | Hourly job: `node build.mjs`, commit changed blog pages, ask Pages to publish. |
-| `build.mjs` | Generates all pages listed below, plus `sitemap.xml`, `robots.txt`, `llms.txt`, `manifest.webmanifest`. Reads `CNAME` for the site address. Reads published posts from Firestore (public REST API, no login); `SARAL_OFFLINE=1 node build.mjs` uses the copy in `blog/posts.json`. |
-| `style.css` | All styles. Light/dark via `data-theme`. |
-| `firestore.rules`, `firestore.indexes.json`, `firebase.json` | Firestore security rules and the posts index. |
+| `blog.js` + `cloud.js` | Community blog and Firebase (Google Auth, history/projects sync with `isolateUser`, posts with **Private / Public** toggle & filters, likes, comments, reading list, `shares/{id}` live sync API). `blog.js` scopes drafts by `uid` (`saral.draft.<uid>.<id>`). |
+| `blog-md.js` | Markdown → safe HTML for posts, shared by `blog.js` and `build.mjs` (decision 0003). Also repairs pasted plain text and converts pasted rich text to Markdown. |
+| `.github/workflows/blog.yml` | Hourly job: `node build.mjs`, commit changed blog pages, call Pages build API. |
+| `build.mjs` | Generates all pages listed below, plus `sitemap.xml`, `robots.txt`, `llms.txt`, `manifest.webmanifest`. Reads `CNAME` for the site address. Reads published posts from Firestore (public REST API, no login); `SARAL_OFFLINE=1 node build.mjs` uses `blog/posts.json`. |
+| `style.css` | All styles. Light/dark via `data-theme`. Responsive across 360px → 1920px. |
+| `firestore.rules`, `firestore.indexes.json`, `firebase.json` | Firestore security rules (users, authors, posts, shares + requests) and posts index. Rules must be published in Firebase Console when changed. |
 | `about.html`, `privacy.html` | Static pages. |
 
 ## Generated by `node build.mjs` (never edit by hand)
 `python/ java/ dart/ c/ cpp/ tools/ compare/ history/ blog/ (index.html, one folder per post, feed.xml, posts.json) 404.html llms.txt sitemap.xml robots.txt manifest.webmanifest`
 
-Post addresses: `/blog/<title-slug>-<id>/`. `/blog/?p=<id>` still works and moves to the post's page when it has one; an old address of a renamed post lands on `404.html`, which sends it on by its id.
+Post addresses: `/blog/<title-slug>-<id>/`. `/blog/?p=<id>` redirects to the post's static page when available; old renamed slugs land on `404.html`, which forwards by post ID.
 
-## Browser storage keys (localStorage)
-`saral.code` editor code · `saral.snaps` snapshots · `saral.history`, `saral.history.del`, `saral.keepDays` run history ·
-`saral.projects`, `saral.project`, `saral.projects.del` projects · `saral.view` preview layout · `saral.theme`, `saral.font`, `saral.hints` ·
-`saral.lang.<id>` language pages · `saral.compare`, `saral.compare.ws`, `saral.compare.mark` compare page · `saral.draft.<id>` blog drafts ·
+## Browser storage keys (localStorage, ~5 MB limit)
+`saral.ownerUid` active account guard (isolates synced data across accounts) ·
+`saral.code` editor code · `saral.snaps` snapshots ·
+`saral.history`, `saral.history.del`, `saral.keepDays` run history ·
+`saral.projects`, `saral.project`, `saral.projects.del` projects ·
+`saral.view` preview layout · `saral.theme`, `saral.font`, `saral.hints` ·
+`saral.lang.<id>` language pages · `saral.compare`, `saral.compare.ws`, `saral.compare.mark` compare page ·
+`saral.draft.<uid>.<id>` account-scoped blog drafts ·
 `saral.adpop` last break popup time · `saral.tip` last break tip shown.
 
 ## Firestore
-`users/{uid}/history|projects|saved` (owner only) · `authors/{uid}` (public read) ·
-`posts/{id}` + `likes/{uid}` + `comments/{cid}`. Index: posts `status` ASC + `publishedAt` DESC.
+- `users/{uid}/history|projects|saved` (owner only)
+- `authors/{uid}` (public read, owner write)
+- `posts/{id}` (`published` public read; `draft`/Private owner only) + `likes/{uid}` + `comments/{cid}` (index: `posts` `status` ASC + `publishedAt` DESC)
+- `shares/{id}` (public `get` by exact link ID, owner-only `list`/`delete`, owner or authorized `edit`/`approved` update) + `requests/{uid}` (edit access requests for `approved` mode; see decision 0004)
 
-## Ads (Adsterra)
-The network script reads `window.atOptions` when it runs, so units load one at a time (`loadAd` queue in
-`site.js`), directly in the page: inside a sandboxed frame the script does not load (decision 0002). Slots are
-`<div data-ad="top|top2|bottom|content|side">`. A slot with no ad after 7 s folds away. Auto-refresh: a slot
-gets a new ad after `ads.refresh.every` seconds on screen (min 30) while the visitor is active, max
-`ads.refresh.max` per page view; hidden slots are never reloaded. The break popup carries the `popup` unit.
-`?adpreview` shows the slots, `?adpreview&popup` opens the popup at once.
+## Ads & Analytics
+- GA4 (`G-YNEBX23MC7`) is enabled in `config.js` `analytics.ga4`; `clarity` is optional.
+- Adsterra units live in `config.js` `ads.slots` + optional `ads.native`. Units load one at a time (`loadAd` queue in `site.js`) directly in the page (decision 0002).
+- `ads.refresh` is `false` by default (safer CPM & AdSense-ready). `ads.skipScriptsOn` keeps full-page scripts off blog authoring pages.
+- `?adpreview` shows slot boxes and warns in console on duplicate unit keys; `?adpreview&popup` triggers the break popup immediately.

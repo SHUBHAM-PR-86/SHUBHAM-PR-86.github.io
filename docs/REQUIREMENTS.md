@@ -7,7 +7,7 @@ Every request from the owner, with status. ✅ done · 🟡 waiting on the owner
 |---|---|---|
 | 0 | Output alignment broken after pasting HTML | ✅ pasting a full page clears the starter CSS/JS (with Undo) |
 | 1 | Subdomain on the company domain | ✅ saralpad.revastechnologies.com |
-| 2 | Analytics: users, taps, graphs | 🟡 code ready; owner postponed adding the GA4/Clarity IDs |
+| 2 | Analytics: users, taps, graphs | ✅ GA4 (`G-YNEBX23MC7`) ON (2026-12-27); Clarity optional |
 | 3 | SEO (last) | ✅ meta, OG image, JSON-LD, sitemap, one page per tool |
 | 5 | Suggestions while typing | ✅ all editors, Ctrl+Space |
 | 6 | Folder structure, download/save project, sync | ✅ projects, zip, folder import and live folder sync, cloud sync when signed in |
@@ -43,3 +43,13 @@ Every request from the owner, with status. ✅ done · 🟡 waiting on the owner
 | Show the changes inside the compared outputs; overlay text was garbled | ✅ changed words marked in both outputs, merged "Marked changes" view, resizable |
 | Safety: no hacking or misuse | ✅ visitor code is sealed off from site storage and login; ads run in the page (decision 0002) |
 | Set up the AI starter kit so a long project stays cheap in tokens | ✅ `AGENTS.md` + `docs/memory`, `docs/plan`, `docs/decisions`, `docs/project` |
+
+## Round 4 (2026-12-27)
+| Request | Status |
+|---|---|
+| Audit current ad network (Adsterra) and optimize for max safe earning | ✅ research + Native Banner slot + `refresh: false` + duplicate-key warning + GA4 ON (unique Adsterra unit keys pending in dashboard) |
+| Live link sharing with owner-authorized edit & sync | ✅ `?s=<id>` Share dialog (`view` / `approved` per-person request & approve / `edit`), live bar, `firestore.rules`, mocked tests (ready to push + publish rules) |
+| Browser storage limit check & management | ✅ `store.usage()`, quota warning, auto-trim snapshots, Projects storage meter & Clear snapshots button |
+| Full webpage output & customizable big-screen workspace | ✅ Expand Output (`#max-out`), Focus Code (`#focus-code`), Escape to exit, hides ads/rail/live-bar during Expand |
+| Demo examples show chosen item + landing page demo | ✅ `#examples` keeps chosen name (`lang.js`) + generic Landing page template (`app.js`, no client data) |
+| Login-wise isolated data sync & Blog Private/Public | ✅ `saral.ownerUid` cache isolation across accounts, uid-scoped drafts, blog Visibility selector, `All / Public / Private` filters, one-click toggle |

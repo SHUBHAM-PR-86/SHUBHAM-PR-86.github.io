@@ -98,9 +98,9 @@
   const exSel = $('#examples');
   Object.keys(def.examples).forEach((name) => exSel.add(new Option(name, name)));
   exSel.addEventListener('change', () => {
-    const ex = def.examples[exSel.value];
-    exSel.selectedIndex = 0;
-    if (ex) applyCode(ex[0], ex[1], 'Example loaded');
+    const name = exSel.value;
+    const ex = def.examples[name];
+    if (ex) applyCode(ex[0], ex[1], name + ' example loaded');
   });
 
   /* ── run ── */
@@ -220,7 +220,7 @@
     run, share, download, copyout: copyOut, theme: toggleTheme, clean: cleanCode,
     hints: () => { const on = !window.Saral.hintsOn(); store.set('saral.hints', on); paintHints(); toast('Suggestions while typing ' + (on ? 'on' : 'off')); },
     'font-': () => setFont(-1), 'font+': () => setFont(1),
-    reset: () => applyCode(firstExample[0], firstExample[1], 'Started over'),
+    reset: () => { exSel.selectedIndex = 0; applyCode(firstExample[0], firstExample[1], 'Started over'); },
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');

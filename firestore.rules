@@ -67,6 +67,64 @@ service cloud.firestore {
       }
     }
 
+    // Live share links: anyone with the exact ID can view (`get`), only the owner can list or delete.
+    // Non-owners can edit only when mode is 'edit', or mode is 'approved' and their UID is in `editors`.
+    match /shares/{id} {
+      allow get: if true;
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.updatedBy == request.auth.uid
+        && validShare();
+      allow update: if signedIn() && (
+        (resource.data.owner == request.auth.uid
+          && request.resource.data.owner == resource.data.owner
+          && validShare())
+        || (canEditShare(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['html', 'css', 'js', 'updatedAt', 'updatedBy', 'updatedByName'])
+          && request.resource.data.updatedBy == request.auth.uid
+          && validShareCode())
+      );
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // Edit access requests for 'approved' mode shares.
+      match /requests/{uid} {
+        allow get: if isUser(uid) || isShareOwner(id);
+        allow list: if isShareOwner(id);
+        allow create, update: if isUser(uid)
+          && get(/databases/$(database)/documents/shares/$(id)).data.mode == 'approved'
+          && request.resource.data.uid == uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+        allow delete: if isUser(uid) || isShareOwner(id);
+      }
+    }
+
+    function isShareOwner(id) {
+      return signedIn() && get(/databases/$(database)/documents/shares/$(id)).data.owner == request.auth.uid;
+    }
+
+    function canEditShare(d) {
+      return d.mode == 'edit' || (d.mode == 'approved' && request.auth.uid in d.editors);
+    }
+
+    function validShareCode() {
+      let d = request.resource.data;
+      return d.html is string && d.html.size() < 150000
+        && d.css is string && d.css.size() < 150000
+        && d.js is string && d.js.size() < 150000
+        && d.updatedByName is string && d.updatedByName.size() <= 80;
+    }
+
+    function validShare() {
+      let d = request.resource.data;
+      return validShareCode()
+        && d.title is string && d.title.size() <= 80
+        && d.ownerName is string && d.ownerName.size() <= 80
+        && d.mode in ['view', 'edit', 'approved']
+        && d.editors is list && d.editors.size() <= 50;
+    }
+
     function validPost() {
       let d = request.resource.data;
       return d.title is string && d.title.size() > 2 && d.title.size() <= 120

@@ -41,10 +41,26 @@ curl -s "https://firestore.googleapis.com/v1/projects/saralpad/databases/(defaul
 Then switch it on in `config.js` (instructions in the comment there), `node build.mjs`, test, push.
 The blog page drops its `noindex` and joins the sitemap automatically.
 
-## Analytics (postponed by the owner)
-Put IDs in `config.js` `analytics`: `ga4` (the Firebase web app already has `G-YNEBX23MC7`) and `clarity`.
+## Analytics
+`config.js` `analytics.ga4` is set to `G-YNEBX23MC7`. Add Microsoft Clarity later by putting its project ID in `analytics.clarity`.
+Ad load/block events (`ad_loaded`, `ad_blocked`), feature clicks (`feature`) and live share events (`share_static`, `share_live_create`, `share_mode`) are sent to GA4 automatically.
 
-## Ads (Adsterra)
-Units and keys are in `config.js` `ads.slots`. Pending: a separate unit per slot (right now top and bottom
-share one key) and a 160x600 unit for `side`. Adsterra has no published rule against refreshing ads;
-AdSense forbids it, so turn `ads.refresh` off before ever moving to AdSense.
+## Ads (Adsterra → AdSense path)
+Units and keys are in `config.js` `ads.slots`.
+- **Current leak to fix in Adsterra dashboard:** create a separate Banner unit for every slot so no two slots on the same page share a key:
+  1. `top` 728×90 & 320×50
+  2. `top2` 728×90 (separate key)
+  3. `bottom` 728×90 & 320×50 (separate keys)
+  4. `content` 300×250
+  5. `side` 160×600 (currently empty `[]`)
+  6. `popup` 300×250 (separate key)
+- **Native Banner (recommended, safe, high CTR):** Adsterra → Websites → `saralpad.revastechnologies.com` → Add unit → **Native Banner**. Copy the `id="container-..."` and `src="https://.../invoke.js"` into `config.js` `ads.native`.
+- **Avoid:** Popunders and Direct Links (redirect/malware/SEO risk).
+- **Auto-refresh:** `ads.refresh` is turned **off** (`false`) to protect CPM, avoid invalid-traffic flags and stay ready for Google AdSense.
+- **Before applying to Google AdSense:** publish 10–15 original coding tutorials on `/blog/`, expand tool text, remove Adsterra scripts, and set `ads.slots.popup` to `[]` (timed countdown popups violate Better Ads / AdSense rules).
+
+## Firestore rules for Live Share
+After pushing live share changes, publish the updated `firestore.rules`:
+1. Firebase Console → project `saralpad` → **Firestore Database** → **Rules**.
+2. Copy the whole `firestore.rules` file, paste it in, and click **Publish**.
+Check the live rules: open `https://firestore.googleapis.com/v1/projects/saralpad/databases/(default)/documents/shares/x?key=<apiKey from config.js>` — `NOT_FOUND` means the rules are live; `PERMISSION_DENIED` means not yet.

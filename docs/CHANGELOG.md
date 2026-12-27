@@ -2,6 +2,19 @@
 
 Newest first. One line per change.
 
+## 2026-12-27
+- Added reusable `project-architecture` and `developer-handoff` skills (`.agents/skills/` + mirrored `.claude/skills/`, also saved in `~/ai-team-kit/project-skills/architecture/`), ADR 0005 (keep flat root for GitHub Pages), and refreshed developer-handoff `README.md` + `docs/project/architecture.md`.
+- Responsive fix: prevented header button clipping (`Search`, `More`, `Sign in`, `Run`) across laptop (1024px) and phone (360–390px) viewports, made `#ed-stats` and `.out-pane .tabs` scroll cleanly without overflow (`style.css`).
+- Storage limit manager: `store.usage()` meter and Clear snapshots button inside Projects dialog, quota warning toast, and snapshot auto-trim on `QuotaExceededError`.
+- Workspace: added in-window **Expand Output** (full webpage view, hides ads/rail/live-bar) and **Focus Code** toggles with `Escape` exit.
+- Templates & examples: added generic multi-section **Landing page** demo template (no client data); `#examples` on language pages keeps the selected example visible.
+- Per-user sync isolation (`saral.ownerUid`): switching accounts on the same browser clears previous account's cached projects/history/drafts before syncing.
+- Blog **Private / Public** management: explicit Visibility selector in editor, `Private` / `Public` badges, `All / Public / Private` filter pills, one-click `Make Private / Make Public` toggle in My posts, and uid-scoped local drafts.
+- Live Share & Sync (`?s=<id>`): Share dialog with Quick `#z=` snapshot link plus Firestore-backed live links supporting `view`, `approved` (request/approve per person) and `edit` (signed-in link holders) modes, live sync bar, debounced updates, safety snapshot and revoke/delete (decision 0004).
+- Ads & analytics: enabled GA4 (`G-YNEBX23MC7`), turned off `ads.refresh` by default (safer CPM & AdSense-ready), added `ads.native` slot across pages, added `ad_loaded`/`ad_blocked` events, duplicate-key warning in `?adpreview`, and `skipScriptsOn` for blog authoring.
+- Fixed in-page `#section` links inside the HTML preview so clicking them scrolls inside the frame instead of loading SaralPad inside itself (`app.js` `HOOK`), and preserved extra URL query parameters when attaching/leaving a live share (`share.js`).
+- Updated `firestore.rules`, `privacy.html` and `docs/DEPLOY.md`.
+
 ## 2026-12-18
 - Blog: every published post is now a real page (`/blog/<title>-<id>/`) that AI tools and search engines read without JavaScript, with article data for search, a feed (`/blog/feed.xml`), `llms.txt` and post addresses in the sitemap. An hourly GitHub Action builds pages for new posts.
 - Blog: new look (hero, colour cards, lead post) and a reading page built for comfort: serif text, contents list, progress line, minutes left, end card, next posts, copy button on code.

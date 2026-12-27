@@ -40,6 +40,12 @@
       css: 'body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1c1917; }\n\n.loader { display: flex; gap: 10px; }\n\n.loader span {\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  background: #fb923c;\n  animation: bounce 0.9s ease-in-out infinite alternate;\n}\n\n.loader span:nth-child(2) { animation-delay: 0.15s; }\n.loader span:nth-child(3) { animation-delay: 0.3s; }\n.loader span:nth-child(4) { animation-delay: 0.45s; }\n\n@keyframes bounce {\n  to { transform: translateY(-28px); background: #fde047; }\n}',
       js: '// No JavaScript needed for this one.',
     },
+    {
+      name: 'Landing page', note: 'Full multi-section demo with #links, cards and calculator',
+      html: '<header class="nav">\n  <a class="logo" href="#top">DemoApp</a>\n  <nav><a href="#features">Features</a><a href="#calc">Calculator</a><a href="#faq">FAQ</a></nav>\n</header>\n<section id="top" class="hero">\n  <h1>Build fast, preview live</h1>\n  <p>A clean multi-section landing page template. Click any menu link to scroll smoothly inside the preview.</p>\n  <a class="cta" href="#calc">Try calculator →</a>\n</section>\n<section id="features" class="sec">\n  <h2>Features</h2>\n  <div class="grid">\n    <div class="card"><h3>Live preview</h3><p>See changes instantly on desktop, tablet and phone widths.</p></div>\n    <div class="card"><h3>Clean layout</h3><p>Responsive cards that adapt automatically to big or small screens.</p></div>\n    <div class="card"><h3>Share links</h3><p>Send a quick snapshot or collaborate live with owner permission.</p></div>\n  </div>\n</section>\n<section id="calc" class="sec">\n  <h2>Savings calculator</h2>\n  <label>Monthly visits: <b id="vOut">5000</b><input id="visits" type="range" min="500" max="50000" step="500" value="5000"></label>\n  <p class="result">Estimated hours saved: <strong id="hOut">42 hrs/month</strong></p>\n</section>\n<section id="faq" class="sec">\n  <h2>FAQ</h2>\n  <details open><summary>Does #link scrolling stay inside the preview?</summary><p>Yes! Clicking any section link scrolls right inside this frame.</p></details>\n  <details><summary>Can I customize colors and text?</summary><p>Yes — edit HTML, CSS and JS tabs and expand the output pane for a full webpage view.</p></details>\n</section>',
+      css: ':root { --brand: #4f46e5; --ink: #0f172a; --muted: #475569; }\n* { box-sizing: border-box; }\nbody { margin: 0; font-family: system-ui, sans-serif; color: var(--ink); line-height: 1.55; }\n.nav { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: rgba(255,255,255,.92); border-bottom: 1px solid #e2e8f0; }\n.nav .logo { font-weight: 800; color: var(--brand); text-decoration: none; font-size: 18px; }\n.nav nav { display: flex; gap: 18px; }\n.nav a { color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; }\n.nav a:hover { color: var(--brand); }\n.hero { padding: 64px 24px; text-align: center; background: linear-gradient(135deg, #eef2ff, #f8fafc); }\n.hero h1 { margin: 0 0 12px; font-size: clamp(28px, 5vw, 44px); }\n.hero p { max-width: 520px; margin: 0 auto 24px; color: var(--muted); }\n.cta { display: inline-block; padding: 12px 22px; border-radius: 10px; background: var(--brand); color: #fff; text-decoration: none; font-weight: 600; }\n.sec { max-width: 900px; margin: 0 auto; padding: 48px 24px; border-bottom: 1px solid #f1f5f9; }\n.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }\n.card { padding: 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }\n.card h3 { margin: 0 0 6px; }\n.card p { margin: 0; color: var(--muted); font-size: 14px; }\nlabel { display: flex; flex-direction: column; gap: 8px; max-width: 380px; }\n.result { font-size: 18px; margin-top: 16px; }\ndetails { padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; }\nsummary { font-weight: 600; cursor: pointer; }',
+      js: 'const visits = document.getElementById("visits");\nconst vOut = document.getElementById("vOut");\nconst hOut = document.getElementById("hOut");\nfunction calc() {\n  const v = Number(visits.value);\n  vOut.textContent = v.toLocaleString();\n  hOut.textContent = Math.round(v / 120) + " hrs/month";\n}\nvisits.addEventListener("input", calc);\ncalc();',
+    },
     { name: 'Blank', note: 'Start from nothing', html: '', css: '', js: '' },
   ];
 
@@ -112,7 +118,16 @@
   const saveHooks = [], runHooks = [];
   function save() {
     const code = getCode();
-    savedEl.textContent = store.set('saral.code', code) ? 'Saved in this browser' : 'Could not save (storage is off)';
+    let ok = store.set('saral.code', code);
+    if (!ok) {
+      // Try freeing oldest snapshots once so active code isn't lost on quota pressure.
+      const snaps = store.get('saral.snaps', []);
+      if (snaps.length > 3) {
+        store.set('saral.snaps', snaps.slice(0, 3));
+        ok = store.set('saral.code', code);
+      }
+    }
+    savedEl.textContent = ok ? 'Saved in this browser' : 'Storage full — open Projects to free space';
     saveHooks.forEach((fn) => fn(code));
   }
   function onChange() {
@@ -135,6 +150,12 @@
     'console.clear=function(){send("clear","")};' +
     'addEventListener("error",function(e){send("error",e.message||"Error loading a resource")},true);' +
     'addEventListener("unhandledrejection",function(e){send("error","Unhandled promise rejection: "+fmt(e.reason))});' +
+    // In-page #links inside srcdoc would otherwise navigate to the parent URL (loading SaralPad inside itself).
+    'document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(!a)return;' +
+    'var h=a.getAttribute("href");if(h===null)return;' +
+    'if(h===""||h==="#"){e.preventDefault();scrollTo(0,0);return;}' +
+    'if(h.charAt(0)==="#"){e.preventDefault();var id=h.slice(1);try{id=decodeURIComponent(id)}catch(err){}' +
+    'var t=document.getElementById(id)||document.getElementsByName(id)[0];if(t)t.scrollIntoView({behavior:"smooth"});}},true);' +
     'addEventListener("message",function(e){if(e.source!==parent||!e.data||typeof e.data.__saralEval!=="string")return;' +
     'try{send("result",fmt((0,eval)(e.data.__saralEval)))}catch(err){send("error",String(err))}});' +
     'addEventListener("load",function(){setTimeout(function(){var u=[];try{[].forEach.call(document.styleSheets,function(sh){var rs;' +
@@ -275,8 +296,36 @@
     } else document.body.classList.add('out-full');
     paintFull();
   });
+  // in-window maximize: big clean full-webpage output or distraction-free code editor
+  const maxOutBtn = $('#max-out'), focusCodeBtn = $('#focus-code');
+  const setFocus = (mode) => {
+    document.body.classList.remove('mode-out', 'mode-code');
+    if (mode === 'out') document.body.classList.add('mode-out');
+    else if (mode === 'code') document.body.classList.add('mode-code');
+    if (maxOutBtn) {
+      const on = mode === 'out';
+      maxOutBtn.classList.toggle('is-on', on);
+      maxOutBtn.innerHTML = on ? '↙<span class="lbl"> Split</span>' : '⤢<span class="lbl"> Expand</span>';
+      maxOutBtn.title = on ? 'Back to split view (Esc)' : 'Full webpage view inside this window (Esc to exit)';
+    }
+    if (focusCodeBtn) {
+      const on = mode === 'code';
+      focusCodeBtn.classList.toggle('is-on', on);
+      focusCodeBtn.innerHTML = on ? '↙<span class="lbl"> Split</span>' : '⤢<span class="lbl"> Focus</span>';
+      focusCodeBtn.title = on ? 'Back to split view (Esc)' : 'Expand code editor full width (Esc to exit)';
+    }
+    eds[activeTab].refresh();
+    layoutFrame();
+  };
+  if (maxOutBtn) maxOutBtn.addEventListener('click', () => setFocus(document.body.classList.contains('mode-out') ? '' : 'out'));
+  if (focusCodeBtn) focusCodeBtn.addEventListener('click', () => setFocus(document.body.classList.contains('mode-code') ? '' : 'code'));
+
   document.addEventListener('fullscreenchange', paintFull);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('out-full')) { document.body.classList.remove('out-full'); paintFull(); } });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.body.classList.contains('out-full')) { document.body.classList.remove('out-full'); paintFull(); }
+    else if (document.body.classList.contains('mode-out') || document.body.classList.contains('mode-code')) setFocus('');
+  });
 
   /* ───────── console ───────── */
   const logs = $('#logs'), conCount = $('#con-count');
@@ -419,8 +468,12 @@
     if (!Array.isArray(a)) return null;
     return { html: String(a[0] || ''), css: String(a[1] || ''), js: String(a[2] || '') };
   }
+  async function staticShareUrl() {
+    return location.origin + location.pathname + '#' + await encodeShare(getCode());
+  }
   async function share() {
-    const url = location.origin + location.pathname + '#' + await encodeShare(getCode());
+    if (window.Saral && window.Saral.share && window.Saral.share.open) { window.Saral.share.open(); return; }
+    const url = await staticShareUrl();
     history.replaceState(null, '', url);
     try { await navigator.clipboard.writeText(url); toast('Share link copied'); }
     catch { window.prompt('Copy this link:', url); }
@@ -793,11 +846,15 @@
 
   let startedFrom = '';
   const started = (async () => {
+    const liveId = new URLSearchParams(location.search).get('s');
     let shared = null;
-    try { shared = await decodeShare(location.hash); } catch { toast('That share link is broken or cut short.'); }
-    const fromHistory = /^#h=(.+)$/.exec(location.hash);
+    try { shared = !liveId ? await decodeShare(location.hash) : null; } catch { toast('That share link is broken or cut short.'); }
+    const fromHistory = !liveId && /^#h=(.+)$/.exec(location.hash);
     const item = fromHistory && window.Saral && window.Saral.history.get(fromHistory[1]);
-    if (item && item.code && typeof item.code === 'object') {
+    if (liveId) {
+      if (store.get('saral.code', null)) snapshot('before opening a live share');
+      startedFrom = 'live';
+    } else if (item && item.code && typeof item.code === 'object') {
       if (store.get('saral.code', null)) snapshot('before opening saved code');
       setCode(item.code);
       history.replaceState(null, '', location.pathname);
@@ -815,7 +872,7 @@
 
   /* ───────── for projects.js and insights.js ───────── */
   window.Saral.editor = {
-    KEYS, TEMPLATES, eds, actions: ACTIONS, getCode, setCode, applyCode, snapshot, toast, showTab, run, save, buildDoc, cleanTab,
+    KEYS, TEMPLATES, eds, actions: ACTIONS, getCode, setCode, applyCode, snapshot, toast, showTab, run, save, buildDoc, cleanTab, staticShareUrl,
     active: () => activeTab, errors: () => errList.slice(), unused: () => unused,
     onSave: (fn) => saveHooks.push(fn), onRun: (fn) => runHooks.push(fn),
     started: started.then(() => startedFrom), setSaved: (t) => { savedEl.textContent = t; },

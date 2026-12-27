@@ -293,7 +293,38 @@
     $('#dlg-projects').close();
   });
 
-  E.actions.projects = () => { paint(); paintFolder(); $('#dlg-projects').showModal(); };
+  function paintStorage() {
+    const box = $('#proj-storage');
+    if (!box || !store.usage) return;
+    const u = store.usage();
+    const fmt = (b) => (b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB');
+    const warn = u.pct >= 80 ? ' is-warn' : '';
+    box.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'storage-row' + warn;
+    const label = document.createElement('span');
+    label.textContent = 'Browser storage: ' + fmt(u.used) + ' / ' + fmt(u.quota) + ' (' + u.pct + '%)' + (u.pct >= 80 ? ' — getting full!' : '');
+    const freeBtn = document.createElement('button');
+    freeBtn.className = 'btn small';
+    freeBtn.type = 'button';
+    freeBtn.textContent = 'Clear snapshots';
+    freeBtn.onclick = () => {
+      const n = (store.get('saral.snaps', []) || []).length;
+      if (!n) { toast('No snapshots to clear'); return; }
+      if (!confirm('Delete ' + n + ' saved snapshot(s) to free browser storage?')) return;
+      store.remove('saral.snaps');
+      toast('Cleared ' + n + ' snapshot(s)');
+      paintStorage();
+    };
+    const bar = document.createElement('div');
+    bar.className = 'storage-bar';
+    const fill = document.createElement('i');
+    fill.style.width = Math.max(2, u.pct) + '%';
+    bar.append(fill);
+    row.append(label, freeBtn);
+    box.append(row, bar);
+  }
+  E.actions.projects = () => { paint(); paintFolder(); paintStorage(); $('#dlg-projects').showModal(); };
   E.actions.zip = () => downloadZip();
   S.search.add(() => [
     { group: 'Actions', title: 'Projects and folders', sub: 'Open, create or rename projects', run: E.actions.projects, keys: 'folder new project' },
@@ -307,6 +338,7 @@
   E.started.then((from) => {
     let items = list();
     const code = E.getCode();
+    if (from === 'live') { paintName(); return; }
     if (from === 'shared' || from === 'history' || !items.length || !get(current)) {
       const named = from === 'shared' ? 'Shared code' : from === 'history' ? 'From my code history' : items.length ? 'My project' : 'My first project';
       if (from || !items.length) {

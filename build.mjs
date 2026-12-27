@@ -37,7 +37,8 @@ const AD_BOTTOM = `<!-- ═══ AD SLOT 2: bottom banner, always on screen (co
 const AD_STICKY = `<!-- ═══ AD SLOT 2: bottom banner fixed to the screen, with a close button (config.js: ads.slots.bottom) ═══ -->
 <div class="ad-sticky" id="ad-sticky" hidden><div class="ad-slot" data-ad="bottom" data-label="Ad · sticky bottom 728×90"></div><button class="ad-close" type="button" aria-label="Close ad">✕</button></div>`;
 const AD_CONTENT = `<!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads.slots.content) ═══ -->
-  <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>`;
+  <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>
+  <div class="ad-slot ad-native" data-ad="native" data-label="Ad · native banner"></div>`;
 const AD_SIDE = `<!-- ═══ AD SLOT 4: side 160x600, wide screens only (config.js: ads.slots.side) ═══ -->
     <aside class="ad-slot" id="ad-side" data-ad="side" data-label="Ad · side 160×600"></aside>`;
 

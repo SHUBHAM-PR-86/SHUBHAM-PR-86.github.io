@@ -42,7 +42,7 @@
   const card = (p, lead) => h('a', { class: 'post-card' + (lead ? ' is-lead' : ''), href: postLink(p), 'data-id': p.id },
     h('span', { class: 'post-art hue-' + M.hue(p.id) }, safeUrl(p.cover) ? h('img', { src: p.cover, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('b', {}, p.tags && p.tags[0] ? '#' + p.tags[0] : 'SaralPad')),
     h('span', { class: 'post-text' },
-      h('small', { class: 'post-by' }, p.author + ' · ' + (p.status === 'draft' ? 'changed ' + when(p.updatedAt) : when(p.publishedAt)), p.status === 'draft' ? h('i', { class: 'draft' }, 'Draft') : null),
+      h('small', { class: 'post-by' }, p.author + ' · ' + (p.status === 'draft' ? 'changed ' + when(p.updatedAt) : when(p.publishedAt)), p.status === 'draft' ? h('i', { class: 'draft priv' }, 'Private') : h('i', { class: 'pub' }, 'Public')),
       h('strong', {}, p.title),
       h('span', { class: 'post-sum' }, p.subtitle || plain(p.body).slice(0, 160)),
       h('small', { class: 'post-meta' }, h('b', {}, readMins(p.body) + ' min read'), (p.tags || []).map((t) => h('i', {}, t)), h('em', {}, 'Read →'))));
@@ -87,14 +87,45 @@
     const counts = {};
     posts.forEach((p) => (p.tags || []).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
     const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 12);
+    let visFilter = 'all';
+    const visBar = own ? h('div', { class: 'seg blog-vis', role: 'group', 'aria-label': 'Filter by visibility' },
+      [['all', 'All'], ['published', 'Public'], ['draft', 'Private']].map(([k, lbl]) =>
+        h('button', { type: 'button', class: k === 'all' ? 'is-on' : '', onclick: (e) => {
+          visFilter = k;
+          visBar.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b === e.currentTarget));
+          paint();
+        } }, lbl))) : null;
     const paint = () => {
       const q = search.value.trim().toLowerCase();
-      const hits = posts.filter((p) => !q || [p.title, p.subtitle, p.author, (p.tags || []).join(' '), p.body.slice(0, 2000)].join(' ').toLowerCase().includes(q));
+      const hits = posts.filter((p) => (visFilter === 'all' || p.status === visFilter)
+        && (!q || [p.title, p.subtitle, p.author, (p.tags || []).join(' '), p.body.slice(0, 2000)].join(' ').toLowerCase().includes(q)));
       list.textContent = '';
-      if (hits.length) hits.forEach((p, i) => list.append(card(p, plainList && !q && i === 0)));
-      else list.append(h('p', { class: 'dlg-note' }, posts.length ? 'No post matches your search.' : own ? 'You have not written a post yet.' : saved ? 'Your reading list is empty. Press Save on a post to keep it here.' : 'No posts yet. Be the first to write one.'));
+      if (hits.length) hits.forEach((p, i) => {
+        const c = card(p, plainList && !q && i === 0);
+        if (!own) { list.append(c); return; }
+        const isPriv = p.status === 'draft';
+        const toggleBtn = h('button', {
+          class: 'btn small post-vis-btn', type: 'button',
+          onclick: async () => {
+            const next = isPriv ? 'published' : 'draft';
+            toggleBtn.disabled = true;
+            try {
+              await S.cloud.savePost(p.id, { title: p.title, subtitle: p.subtitle || '', cover: p.cover || '', body: p.body, tags: p.tags || [], status: next }, p);
+              p.status = next;
+              toast(next === 'published' ? 'Post is now Public' : 'Post is now Private (only you)');
+              paint();
+            } catch { toggleBtn.disabled = false; toast('Could not change visibility'); }
+          },
+        }, isPriv ? 'Make Public' : 'Make Private');
+        list.append(h('div', { class: 'post-card-wrap' }, c, h('div', { class: 'post-own-bar' },
+          h('span', { class: isPriv ? 'vis-tag is-priv' : 'vis-tag is-pub' }, isPriv ? 'Private · Only you' : 'Public · Everyone'),
+          h('a', { class: 'btn small', href: link('edit=' + p.id) }, 'Edit'),
+          toggleBtn)));
+      });
+      else list.append(h('p', { class: 'dlg-note' }, posts.length ? 'No post matches this filter.' : own ? 'You have not written a post yet.' : saved ? 'Your reading list is empty. Press Save on a post to keep it here.' : 'No posts yet. Be the first to write one.'));
     };
     search.addEventListener('input', paint);
+    if (visBar && posts.length) root.append(visBar);
     if (posts.length > 3) root.append(search);
     if (!tag && !author && top.length) root.append(h('div', { class: 'chips' }, top.map((t) => h('a', { class: 'chip', href: link('tag=' + encodeURIComponent(t)) }, '#' + t))));
     root.append(list);
@@ -260,7 +291,7 @@
     if (!S.user) { root.textContent = ''; root.append(tabs('mine'), h('p', { class: 'lead' }, 'Sign in to write a post. Your drafts are saved to your account.'), signInBtn()); return; }
     const old = id ? await S.cloud.getPost(id) : null;
     if (id && (!old || old.uid !== S.user.uid)) { message('You can only edit your own posts.'); return; }
-    const DRAFT = 'saral.draft.' + (id || 'new');
+    const DRAFT = 'saral.draft.' + S.user.uid + '.' + (id || 'new');
     const local = S.store.get(DRAFT, null);
     const src = local && (!old || local.at > old.updatedAt) ? local : old || {};
     const field = (attrs, value) => { const el = h('input', { class: 'field', ...attrs }); el.value = value || ''; return el; };
@@ -337,31 +368,37 @@
       if (post.title.length < 3) return bad('Give the post a title (at least 3 letters).', title);
       if (post.body.length < 20) return bad('The post is too short. Write at least 20 characters.', body);
       if (cover.value.trim() && !post.cover) return bad('The cover image link must start with https://', cover);
-      [draftBtn, pubBtn].forEach((b) => { b.disabled = true; });
+      [saveBtn, draftBtn, pubBtn].forEach((b) => { b.disabled = true; });
       msg.textContent = 'Saving…'; msg.className = 'status busy';
       try {
         const newId = await S.cloud.savePost(id, post, old);
         localStorage.removeItem(DRAFT);
         S.track(status === 'published' ? 'blog_publish' : 'blog_draft');
         if (status === 'draft' && !id) { location.href = link('edit=' + newId); return; }
-        if (status === 'draft') { msg.textContent = 'Draft saved. Only you can see it.'; msg.className = 'status'; [draftBtn, pubBtn].forEach((b) => { b.disabled = false; }); return; }
+        if (status === 'draft') { msg.textContent = 'Saved as Private. Only you can see it.'; msg.className = 'status'; [saveBtn, draftBtn, pubBtn].forEach((b) => { b.disabled = false; }); return; }
         location.href = link('p=' + newId);
-      } catch { [draftBtn, pubBtn].forEach((b) => { b.disabled = false; }); msg.textContent = 'Could not save. Check your connection and try again.'; msg.className = 'status bad'; }
+      } catch { [saveBtn, draftBtn, pubBtn].forEach((b) => { b.disabled = false; }); msg.textContent = 'Could not save. Check your connection and try again.'; msg.className = 'status bad'; }
     };
     const live = old && old.status === 'published';
-    const draftBtn = h('button', { class: 'btn', type: 'button', onclick: () => save('draft') }, live ? 'Unpublish (make it a draft)' : 'Save draft');
-    const pubBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => save('published') }, live ? 'Update post' : 'Publish');
+    const visSel = h('select', { class: 'field', 'aria-label': 'Post visibility' },
+      h('option', { value: 'draft', selected: !live }, 'Private — only you can see it'),
+      h('option', { value: 'published', selected: live }, 'Public — everyone & search engines'),
+    );
+    const saveBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => save(visSel.value) }, live ? 'Save changes' : 'Save post');
+    const draftBtn = h('button', { class: 'btn', type: 'button', onclick: () => save('draft') }, live ? 'Switch to Private' : 'Save as Private');
+    const pubBtn = h('button', { class: 'btn', type: 'button', onclick: () => save('published') }, live ? 'Keep Public' : 'Publish Public');
 
     root.textContent = '';
     root.append(
       h('a', { class: 'back', href: link('mine') }, '← My posts'),
       h('h1', {}, id ? 'Edit your post' : 'Write a post'),
-      h('p', { class: 'dlg-note' }, 'Published posts are public and show your account name (' + (S.user.name || 'SaralPad user') + '). Your writing is kept on this device as you type, so nothing is lost if the page closes.'),
+      h('p', { class: 'dlg-note' }, 'Choose Private (only you can read it) or Public (shows on the blog under ' + (S.user.name || 'SaralPad user') + '). Your draft saves inside your account on this device as you type.'),
       title, subtitle, h('div', { class: 'two' }, cover, tags),
+      h('label', { class: 'share-lbl' }, 'Visibility'), visSel,
       toolbar,
       h('div', { class: 'md-split' }, body, preview),
       info,
-      h('div', { class: 'dlg-actions' }, pubBtn, draftBtn, id ? h('a', { class: 'btn', href: link('p=' + id) }, 'View') : null),
+      h('div', { class: 'dlg-actions' }, saveBtn, draftBtn, pubBtn, id ? h('a', { class: 'btn', href: link('p=' + id) }, 'View') : null),
       msg);
     update();
     if (local && old && local.at > old.updatedAt) toast('Restored your unsaved changes from this device');

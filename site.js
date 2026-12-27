@@ -4,10 +4,58 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  let lastQuotaWarn = 0;
+  const QUOTA_BYTES = 5 * 1024 * 1024; // typical browser localStorage limit (~5 MB)
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+    set(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch (e) {
+        if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
+          if (Date.now() - lastQuotaWarn > 8000) {
+            lastQuotaWarn = Date.now();
+            try { toast('Browser storage is full (~5 MB). Open Projects → Free up space, or sign in to sync.'); } catch { /* ignore */ }
+          }
+        }
+        return false;
+      }
+    },
+    remove(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
+    usage() {
+      let used = 0;
+      const byKey = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          const v = localStorage.getItem(k) || '';
+          const b = (k.length + v.length) * 2; // UTF-16 bytes approx
+          used += b;
+          byKey[k] = b;
+        }
+      } catch { /* ignore */ }
+      return { used, quota: QUOTA_BYTES, pct: Math.min(100, Math.round((used / QUOTA_BYTES) * 100)), byKey };
+    },
   };
+  /* Prevent User A's local synced cache from leaking into User B's account on a shared browser. */
+  function isolateUser(uid) {
+    if (!uid) return false;
+    const prev = store.get('saral.ownerUid', '');
+    if (prev && prev !== uid) {
+      ['saral.projects', 'saral.project', 'saral.projects.del', 'saral.history', 'saral.history.del', 'saral.snaps', 'saral.code'].forEach((k) => store.remove(k));
+      try {
+        const drop = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('saral.draft.')) drop.push(k);
+        }
+        drop.forEach((k) => store.remove(k));
+      } catch { /* ignore */ }
+      store.set('saral.ownerUid', uid);
+      return true;
+    }
+    if (!prev) store.set('saral.ownerUid', uid);
+    return false;
+  }
   const config = window.SARAL_CONFIG || {};
   const emulator = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');
   const cloudOn = !!config.firebase || emulator;
@@ -276,17 +324,46 @@
       setTimeout(done, 5000);
       // reserve the space so the page does not jump, but give it back if no ad arrives (ad blockers)
       setTimeout(() => {
-        if (el.querySelector('iframe, ins, img, div')) return;
+        if (el.querySelector('iframe, ins, img, div')) { track('ad_loaded', { name: el.dataset.ad || 'popup' }); return; }
         el.style.minHeight = ''; el.classList.add('ad-none');
+        track('ad_blocked', { name: el.dataset.ad || 'popup' });
         const bar = el.closest('.ad-sticky');
         if (bar) { bar.hidden = true; document.body.classList.remove('has-sticky'); }
       }, 7000);
       el.append(s);
     }));
   }
+  function loadNative(el) {
+    const nat = ADS.native;
+    if (!nat || !nat.id || !/^https:/.test(nat.src || '')) { el.classList.add('ad-none'); return; }
+    el.textContent = '';
+    el.classList.remove('ad-none');
+    const holder = document.createElement('div');
+    holder.id = nat.id;
+    const s = document.createElement('script');
+    s.async = true; s.src = nat.src; s.setAttribute('data-cfasync', 'false');
+    el.append(s, holder);
+    setTimeout(() => {
+      if (holder.children.length || holder.textContent.trim()) { track('ad_loaded', { name: 'native' }); return; }
+      el.classList.add('ad-none'); track('ad_blocked', { name: 'native' });
+    }, 7000);
+  }
   function fillAds() {
-    $$('[data-ad]').forEach((el) => { const u = pickUnit(el.dataset.ad); if (u) loadAd(el, u); });
-    (ADS.scripts || []).filter((src) => /^https:/.test(src)).forEach((src) => { const s = document.createElement('script'); s.src = src; s.async = true; s.setAttribute('data-cfasync', 'false'); document.body.append(s); });
+    const seenKeys = new Map();
+    $$('[data-ad]').forEach((el) => {
+      const name = el.dataset.ad;
+      if (name === 'native') { loadNative(el); return; }
+      const u = pickUnit(name);
+      if (!u) return;
+      if (adPreview && seenKeys.has(u.key)) console.warn('[SaralPad ads] Duplicate unit key reused on "' + seenKeys.get(u.key) + '" and "' + name + '" — create a separate Adsterra unit for each slot.');
+      else seenKeys.set(u.key, name);
+      loadAd(el, u);
+    });
+    const fullPath = location.pathname + location.search;
+    const skipScripts = (ADS.skipScriptsOn || []).some((p) => fullPath.includes(p));
+    if (!skipScripts) {
+      (ADS.scripts || []).filter((src) => /^https:/.test(src)).forEach((src) => { const s = document.createElement('script'); s.src = src; s.async = true; s.setAttribute('data-cfasync', 'false'); document.body.append(s); });
+    }
     const sticky = $('#ad-sticky');
     if (sticky && (pickUnit(sticky.querySelector('[data-ad]').dataset.ad) || adPreview)) {
       sticky.hidden = false;
@@ -305,7 +382,7 @@
   function startRefresh() {
     if (ADS.refresh === false || !REF.every || !window.IntersectionObserver) return;
     const every = Math.max(30, REF.every); // never faster than every 30 seconds
-    const slots = $$('[data-ad]').filter((el) => pickUnit(el.dataset.ad));
+    const slots = $$('[data-ad]').filter((el) => el.dataset.ad !== 'native' && pickUnit(el.dataset.ad));
     if (!slots.length) return;
     const seen = new Map();
     const io = new IntersectionObserver((list) => list.forEach((en) => seen.set(en.target, en.intersectionRatio >= 0.5)), { threshold: [0, 0.5, 1] });
@@ -550,7 +627,7 @@
   }
 
   const S = window.Saral = {
-    $, $$, store, config, emulator, cloudOn, LANGS, TOOLS, toast, pack, unpack, history,
+    $, $$, store, isolateUser, config, emulator, cloudOn, LANGS, TOOLS, toast, pack, unpack, history,
     zip, unzip, downloadBlob, cleanSpaces, hints, hintsOn, track, popupAd,
     search: { add: (fn) => sources.push(fn), open: openSearch },
     user: null, cloud: null,

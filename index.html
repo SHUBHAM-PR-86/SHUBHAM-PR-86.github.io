@@ -91,6 +91,7 @@
 
   <!-- ═══ AD SLOT 1: top banners. Units are set in config.js (ads.slots.top and top2) ═══ -->
   <div class="ad-row" id="ad-top"><div class="ad-slot" data-ad="top" data-label="Ad · top 728×90"></div><div class="ad-slot" data-ad="top2" data-label="Ad · top, wide screens"></div></div>
+  <div class="live-bar" id="live-bar" hidden aria-live="polite"></div>
 
   <div class="body">
   <nav class="rail" aria-label="SaralPad sections">
@@ -113,6 +114,7 @@
         <button class="tab" role="tab" data-tab="css"><i class="dot css"></i>CSS</button>
         <button class="tab" role="tab" data-tab="js"><i class="dot js"></i>JS</button>
         <span class="grow"></span>
+        <button class="tab hide-sm" id="focus-code" title="Expand code editor full width (Esc to exit)">⤢<span class="lbl"> Focus</span></button>
         <button class="tab view-switch" id="to-out">Output →</button>
       </div>
       <div class="editors">
@@ -141,6 +143,7 @@
           <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
         </div>
         <span class="grow"></span>
+        <button class="tab hide-sm" id="max-out" title="Full webpage view inside this window (Esc to exit)">⤢<span class="lbl"> Expand</span></button>
         <button class="tab hide-sm" id="layout-btn" title="Put the output below the code">⇅<span class="lbl"> Below</span></button>
         <button class="tab" id="fullscreen" title="Show the output full screen">⛶<span class="lbl"> Full</span></button>
         <button class="tab" id="refresh" title="Run the code again in a fresh preview">⟳<span class="lbl"> Refresh</span></button>
@@ -187,7 +190,7 @@
     <div><h3>Live preview</h3><p>The output updates as you type. Turn off Auto and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> when you want to run by hand.</p></div>
     <div><h3>Built-in console</h3><p>See <code>console.log</code> output and JavaScript errors under the preview, and run one-line commands against your page.</p></div>
     <div><h3>Phone and tablet sizes</h3><p>Check your layout at 375px and 768px with one click, without opening browser dev tools.</p></div>
-    <div><h3>Share with one link</h3><p>Share packs your whole project into the link itself. Anyone who opens it gets your exact code. No upload, no server.</p></div>
+    <div><h3>Share with one link</h3><p>Copy a quick snapshot link with no sign-up, or sign in to create a live share link where friends see updates and edit only if you allow it.</p></div>
     <div><h3>Snapshots</h3><p>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a version. Go back to any earlier snapshot when an experiment goes wrong.</p></div>
     <div><h3>Python, Java, Dart, C, C++</h3><p>Need another language? Run <a href="/python/">Python</a>, <a href="/java/">Java</a>, <a href="/dart/">Dart</a>, <a href="/c/">C</a> and <a href="/cpp/">C++</a> from the side bar.</p></div>
     <div><h3>Developer tools</h3><p>A <a href="/tools/json-formatter/">JSON formatter</a>, <a href="/tools/remove-extra-spaces/">extra space remover</a>, <a href="/tools/regex-tester/">regex tester</a> and <a href="/tools/">more</a>, all in your browser.</p></div>
@@ -196,6 +199,7 @@
 
   <!-- ═══ AD SLOT 3: in-content 300x250 (config.js: ads.slots.content) ═══ -->
   <div class="ad-slot" id="ad-content" data-ad="content" data-label="Ad · in-content 300×250"></div>
+  <div class="ad-slot ad-native" data-ad="native" data-label="Ad · native banner"></div>
 
   <h2>How to use it</h2>
   <ol>
@@ -289,6 +293,7 @@
   </div>
   <div class="proj-list" id="proj-list"></div>
   <h3 class="proj-sub">This project</h3>
+  <div id="proj-storage" class="storage-box"></div>
   <div class="dlg-actions">
     <button class="btn small" type="button" data-act="zip">Download as .zip</button>
     <button class="btn small" type="button" id="proj-link">Save to a folder on this computer</button>
@@ -296,6 +301,11 @@
   </div>
   <p class="status" id="proj-folder" role="status"></p>
   <p class="fine">The .zip holds <code>index.html</code>, <code>css/style.css</code> and <code>js/script.js</code>. “Save to a folder” works in Chrome and Edge on a computer: SaralPad writes those files into the folder you pick and keeps them up to date while you type.</p>
+</dialog>
+
+<dialog id="dlg-share" class="dlg">
+  <form method="dialog" class="dlg-head"><h2>Share your code</h2><button class="btn icon" aria-label="Close">✕</button></form>
+  <div id="share-body"></div>
 </dialog>
 
 <dialog id="dlg-keys" class="dlg">
@@ -329,5 +339,6 @@
 <script src="app.js"></script>
 <script src="projects.js"></script>
 <script src="insights.js"></script>
+<script src="share.js"></script>
 </body>
 </html>
