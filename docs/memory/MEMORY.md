@@ -28,6 +28,7 @@ Never store secrets or personal data here.
 <!-- - YYYY-MM-DD: Local DB runs via `docker compose up db` on port 5433 (5432 is taken by system Postgres). -->
 
 ## Owner preferences
+- 2026-12-27: Before building a new product or AI feature, check proven open-source reference repos/patterns first (e.g., `ashishpatel26/500-AI-Agents-Projects` for AI agents).
 - 2026-12-27: Always test every new feature live across 6 cases: with data, without data, success, fail, right data, and wrong data.
 - 2026-12-18: The owner pastes posts as plain text from other apps; `blog-md.js` `tidy()` repairs headings and tables.
 - 2026-12-17: Client documents and prices live outside this public repo.
