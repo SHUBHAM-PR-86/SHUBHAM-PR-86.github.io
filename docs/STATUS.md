@@ -6,8 +6,7 @@ _Last updated: 2026-12-27_
 https://saralpad.revastechnologies.com, from branch `main` (pushed live 2026-12-27). Accounts (Google sign-in), cloud sync, Live Share (`?s=<id>` with `firestore.rules` published & verified), blog (Private/Public), GA4 (`G-YNEBX23MC7`), and Adsterra (`top`, `top2`, `bottom`, `content`, `side` 160×600, `popup`, `native`) are ALL ON.
 
 ## Waiting on the owner (optional)
-1. **Adsterra domain:** green **ADD WEBSITE** button in Adsterra dashboard → add `saralpad.revastechnologies.com` (optional/recommended since only `shubham-pr-86.github.io` is currently listed).
-2. **Microsoft Clarity ID** (optional, GA4 is already ON).
+1. **Microsoft Clarity ID** (optional, GA4 is already ON).
 
 ## Later
 - Publish 10–15 original coding tutorials on `/blog/` to prepare for Google AdSense upgrade.

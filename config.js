@@ -28,27 +28,27 @@ window.SARAL_CONFIG = {
     host: 'https://bauval.org/22/',
     slots: {
       top: [
-        { key: '74b3e4d4bf86093d96c56a1e3510aa03', w: 728, h: 90, min: 760 },
-        { key: '798c80c7dca8af7edd267602e14370cd', w: 320, h: 50 },
+        { key: '0295029bad363dc61529f6d7ed4209b9', w: 728, h: 90, min: 760 },
+        { key: 'a88d980b79b6bd0f9fc4f727cafeaacd', w: 320, h: 50 },
       ],
       // second banner next to the first, on very wide screens only
-      top2: [{ key: '74b3e4d4bf86093d96c56a1e3510aa03', w: 728, h: 90, min: 1540 }],
+      top2: [{ key: '0295029bad363dc61529f6d7ed4209b9', w: 728, h: 90, min: 1540 }],
       // fixed at the bottom of the screen
       bottom: [
-        { key: '74b3e4d4bf86093d96c56a1e3510aa03', w: 728, h: 90, min: 760 },
-        { key: '798c80c7dca8af7edd267602e14370cd', w: 320, h: 50 },
+        { key: '0295029bad363dc61529f6d7ed4209b9', w: 728, h: 90, min: 760 },
+        { key: 'a88d980b79b6bd0f9fc4f727cafeaacd', w: 320, h: 50 },
       ],
       // inside the page text, under the editor
-      content: [{ key: '52626060ad46f154a46f61d669ed31ed', w: 300, h: 250 }],
+      content: [{ key: '799f8a4725db5dbc0e2ed564681a1b25', w: 300, h: 250 }],
       // tall unit beside the editor on wide screens (160x600)
-      side: [{ key: '78b888148dcabd6a9c00143812bda80d', w: 160, h: 600 }],
+      side: [{ key: '5ba462b9e9f5f55bed43f0d9c9a42dfa', w: 160, h: 600 }],
       // shown in the break reminder popup
-      popup: [{ key: '52626060ad46f154a46f61d669ed31ed', w: 300, h: 250 }],
+      popup: [{ key: '799f8a4725db5dbc0e2ed564681a1b25', w: 300, h: 250 }],
     },
     // Native Banner (Adsterra): clean 4:1 grid ads inside content areas (high CTR, safe for SEO).
     native: {
-      id: 'container-07b42c0389a6d879e6e009518ec0b1ce',
-      src: 'https://bauval.org/21/07b42c0389a6d879e6e009518ec0b1ce',
+      id: 'container-1c010763a30d2706a22c6216282a37f5',
+      src: 'https://bauval.org/21/1c010763a30d2706a22c6216282a37f5',
     },
     // break reminder with an ad ("close your eyes for 5 seconds"): first one after `firstAfter` seconds
     // on the site, then at most once every `every` seconds; the "Back to coding" button unlocks after
